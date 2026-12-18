@@ -118,7 +118,23 @@ input[type=date]{width:auto;background:#f6e8ee}
 .assetTable td{border-bottom:1px solid #e3ebed;padding:6px 14px;font-size:14px;min-width:0}
 .assetTable td.k{color:#4c6268;white-space:nowrap;width:38%}
 .assetTable td.v{text-align:right;font-weight:600;color:#1d2b30;white-space:nowrap;overflow:hidden}
-@media(max-width:430px){.hero .big{font-size:22px}.totals b{font-size:13.5px}.hero .row3 b{font-size:13.5px}.card{grid-template-columns:88px minmax(0,1fr)}.topbar button{padding:9px 10px}}
+/* statement tables must never exceed panel: fixed layout + shrinkable cells */
+.stmtDoc{max-width:100%;overflow:hidden}
+.sumTable,.assetTable{table-layout:fixed;width:100%;max-width:100%}
+.sumTable td,.assetTable td,.assetTable th{box-sizing:border-box}
+.sumTable td.k,.assetTable td.k{width:44%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.sumTable td.v,.assetTable td.v{width:56%}
+.assetTable th{max-width:0}
+@media(max-width:430px){
+ .wrap{padding:8px 6px 40px}.panel{padding:10px 8px}.stmt{padding:10px 6px}
+ .stmtDoc .docHead{padding:12px 10px 10px}
+ .sumTable td,.assetTable td{padding:7px 9px;font-size:13.5px}
+ .sumTable tr.total td{font-size:14.5px}
+ .assetTable th{padding:7px 9px;font-size:13px}
+ .allocLbl{padding:10px 10px 0}.alloc{padding:0 10px}
+ .hero .big{font-size:22px}.totals b{font-size:13.5px}.hero .row3 b{font-size:13.5px}
+ .card{grid-template-columns:88px minmax(0,1fr)}.topbar button{padding:9px 10px}
+}
 </style></head><body>
 <nav class="topbar"><span class="logo">FamilyRM</span>
 <button class="on" onclick="menuGo('all')">客戶總覽</button>
@@ -622,11 +638,15 @@ function exportPNG(){
   }
   if(cur)out.push(cur);return out;
  };
+ /* Footer: exactly 3 lines (with FX), tighter spacing, font shrinks to fit */
  const footLines=[
-  ...(fxRate()?wrapLine(fxLabel()+"，美元資產按此匯率換算。",W-pad*2-32,400,28):[]),
-  ...wrapLine("定期現值按結單日期比例計已累計利息。",W-pad*2-32,400,28),
-  ...wrapLine("金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。",W-pad*2-32,400,28)];
- const headH=330,sumH=sumCount*74,footH=54+(footLines.length-1)*42+72;
+  ...(fxRate()?[fxLabel().replace("1 美元 = ","1美元=").replace("，報價 "," ")+"，美元資產按此換算。"]:[]),
+  "定期現值按結單日期比例計已累計利息，到期金額為本金加全部利息。",
+  "金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。"];
+ let footSz=28;meas.font=F0(400,footSz);
+ while(footSz>20&&footLines.some(l=>meas.measureText(l).width>W-pad*2-32)){footSz-=1;meas.font=F0(400,footSz)}
+ const footLH=38;
+ const headH=330,sumH=sumCount*74,footH=48+(footLines.length-1)*footLH+64;
  const H=headH+sumH+list.reduce((a,r)=>a+64+assetRows(r).length*58+18,0)+footH;
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");
@@ -682,8 +702,8 @@ function exportPNG(){
   for(const [k,v] of assetRows(r))kv(k,v);
   y+=8;
  }
- y+=54;x.fillStyle="#7b9298";x.font=F(400,28);x.textAlign="center";
- footLines.forEach((line,i)=>{x.fillText(line,W/2,y);if(i<footLines.length-1)y+=42});
+ y+=48;x.fillStyle="#7b9298";x.font=F(400,footSz);x.textAlign="center";
+ footLines.forEach((line,i)=>{x.fillText(line,W/2,y);if(i<footLines.length-1)y+=footLH});
  cv.toBlob(async blob=>{
   if(!blob){toast("出圖失敗，請再試");return}
   const file=new File([blob],"結單-"+o+"-"+stmtDate+".png",{type:"image/png"});

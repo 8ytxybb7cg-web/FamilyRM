@@ -706,9 +706,10 @@ function exportPNG(){
  footLines.forEach((line,i)=>{x.fillText(line,W/2,y);if(i<footLines.length-1)y+=footLH});
  cv.toBlob(async blob=>{
   if(!blob){toast("出圖失敗，請再試");return}
-  const file=new File([blob],"結單-"+o+"-"+stmtDate+".png",{type:"image/png"});
+  const shareName=o+"資產結單";
+  const file=new File([blob],shareName+".png",{type:"image/png"});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-   try{await navigator.share({files:[file],title:o+" 家庭資產結單"});return}catch(e){if(e.name==="AbortError")return}
+   try{await navigator.share({files:[file],title:shareName,text:shareName});return}catch(e){if(e.name==="AbortError")return}
   }
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download=file.name;a.click();

@@ -127,6 +127,12 @@ input[type=date]{width:auto;background:#f6e8ee}
 .sumTable td.k,.assetTable td.k{width:44%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .sumTable td.v,.assetTable td.v{width:56%}
 .assetTable th{max-width:0}
+/* RM detail (own view, full fields) — denser than elder statement */
+.rmDetail{margin:0 0 14px}
+.rmDetail .assetTable{margin-top:8px}
+.rmDetail .assetTable th{background:#33565e}
+.rmDetail .assetTable td{font-size:13px;padding:5px 12px}
+.rmNote{font-size:11.5px;color:#4c6268;padding:6px 2px 0;line-height:1.6}
 @media(max-width:430px){
  .wrap{padding:8px 6px 40px}.panel{padding:10px 8px}.stmt{padding:10px 6px}
  .stmtDoc .docHead{padding:12px 10px 10px}
@@ -519,6 +525,38 @@ function assetHTML(r){
   row("到期日",dstr(r.maturity))}
  </table>`;
 }
+/* RM 自己睇：全部欄位保留。結單（assetHTML）同匯出圖先簡化畀長輩。 */
+function assetDetailHTML(r){
+ const row=(k,v)=>`<tr><td class="k">${k}</td><td class="v mono fit">${v}</td></tr>`;
+ const ccy=esc(r.ccy||"HKD");
+ const plainOrDash=v=>v==null?"—":fmtPlain(v);
+ const hkdOrDash=v=>v==null?"—":fmt(v);
+ const ccyAmt=v=>v==null?"—":fmtPlain(v)+" "+ccy;
+ return `<table class="assetTable">
+ <tr><th class="fit">${esc(r.bank||"—")} · ${esc(r.type||"資產")} ${maturityBadge(r)}</th>
+ <th class="r mono fit">${fmt(hkdOf(r))}</th></tr>
+ ${row("賬戶號碼",maskAcct(r.account))}
+ ${row("貨幣",ccy)}
+ ${tdFrac(r)!=null?
+  row("本金（L欄港幣）",fmt(tdPrincipalHKD(r)))+
+  row("初始金額（H欄）",ccyAmt(r.initial))+
+  row("當前金額（到期本金＋利息）",ccyAmt(r.current))+
+  row("已累計利息",fmt(tdAccruedHKD(r)))+
+  row("到期總利息",fmt(tdTotalIntHKD(r)))+
+  row("現值",fmt(tdValueHKD(r)))+
+  row("到期金額",fmt(tdMaturityHKD(r)))+
+  row("大約港幣（Sheet J欄）",hkdOrDash(r.hkd))+
+  row("預計利潤（K欄）",hkdOrDash(r.profit)):
+  row("本金（L欄港幣）",hkdOrDash(r.principal))+
+  row("初始金額（H欄）",ccyAmt(r.initial))+
+  row("當前金額",ccyAmt(r.current))+
+  row("大約港幣（現值）",fmt(hkdOf(r)))+
+  row("大約港幣（Sheet J欄）",hkdOrDash(r.hkd))+
+  row("預計利潤（K欄）",profitOf(r)!=null?fmt(profitOf(r)):"—")}
+ ${row("開始日期",dstr(r.start))}
+ ${row("到期日",dstr(r.maturity))}
+ </table>`;
+}
 function allocHTML(list){
  const by={};let total=0;
  for(const r of list){const v=num(hkdOf(r));by[r.type||"其他"]=(by[r.type||"其他"]||0)+v;total+=v}
@@ -574,6 +612,12 @@ function renderClient(o){
  const t=totalsOf(list),sm=summary.find(s=>s.owner===o);
  const sumRow=(k,v,cls)=>`<tr class="${cls||""}"><td class="k fit">${k}</td><td class="v mono fit">${v}</td></tr>`;
  $("view").innerHTML=`
+ <div class="secTitle" id="rmDetailTitle">資產明細（RM 詳細版 · 自己睇）</div>
+ <div class="stmt rmDetail" id="rmDetail">
+  ${list.length?list.map(assetDetailHTML).join(""):'<div class="empty">呢位客戶未有資產紀錄</div>'}
+  <div class="rmNote">呢度保留全部欄位方便你對數；下面結單同匯出圖先簡化畀長輩睇，唔會包呢版詳細。</div>
+ </div>
+ <div class="secTitle">結單（簡化版 · 傳送畀客戶）</div>
  <div class="stmt" id="stmtCard">
   <div class="stmtDoc">
    <div class="docHead">
@@ -758,6 +802,8 @@ function menuGo(k){
   if(el)el.scrollIntoView({behavior:"smooth"});else toast("60 日內冇資產到期")}
  else if(k==="stmt"){if(client==="全部")toast("請先喺下面揀一位客戶");
   else document.getElementById("stmtCard")?.scrollIntoView({behavior:"smooth"})}
+ else if(k==="detail"){if(client==="全部")toast("請先喺下面揀一位客戶");
+  else document.getElementById("rmDetailTitle")?.scrollIntoView({behavior:"smooth"})}
  else document.getElementById("view")?.scrollIntoView({behavior:"smooth"});
 }
 (function(){const d=new Date(),p=n=>String(n).padStart(2,"0");

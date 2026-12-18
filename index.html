@@ -504,18 +504,18 @@ function assetHTML(r){
  <tr><th class="fit">${esc(r.bank||"—")} · ${esc(r.type||"資產")} ${maturityBadge(r)}</th>
  <th class="r mono fit">${fmt(hkdOf(r))}</th></tr>
  ${row("賬戶號碼",maskAcct(r.account))}
- ${row("貨幣",esc(r.ccy||"HKD"))}
  ${tdFrac(r)!=null?
   row("本金",fmt(tdPrincipalHKD(r)))+
   row("現值",fmt(tdValueHKD(r)))+
   row("到期金額",fmt(tdMaturityHKD(r)))+
-  row("累計利息",fmt(tdAccruedHKD(r))):
+  row("到期日",dstr(r.maturity)):
+  row("貨幣",esc(r.ccy||"HKD"))+
   row("本金（初始金額）",fmtPlain(r.initial)+" "+esc(r.ccy||"HKD"))+
   row("現值（當前金額）",fmtPlain(r.current)+" "+esc(r.ccy||"HKD"))+
   row("大約港幣（現值）",fmt(hkdOf(r)))+
-  (profitOf(r)!=null?row("預計利息",fmt(profitOf(r))):"")}
- ${row("開始日期",dstr(r.start))}
- ${row("到期日",dstr(r.maturity))}
+  (profitOf(r)!=null?row("預計利息",fmt(profitOf(r))):"")+
+  row("開始日期",dstr(r.start))+
+  row("到期日",dstr(r.maturity))}
  </table>`;
 }
 function allocHTML(list){
@@ -610,22 +610,23 @@ function exportPNG(){
  const plain0=v=>num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
  const money20=v=>"HK$"+plain0(v);
  const assetRows=r=>{
-  const rows=[["賬戶號碼",maskAcct(r.account)],["貨幣",r.ccy||"HKD"]];
+  const rows=[["賬戶號碼",maskAcct(r.account)]];
+  const d=daysTo(r.maturity);
+  const soon=r.maturity?(d<0?"（已到期）":d<=60?"（"+d+" 日後到期）":""):"";
   if(tdFrac(r)!=null){
    rows.push(["本金",money20(tdPrincipalHKD(r))]);
    rows.push(["現值",money20(tdValueHKD(r))]);
    rows.push(["到期金額",money20(tdMaturityHKD(r))]);
-   rows.push(["累計利息",money20(tdAccruedHKD(r))]);
+   rows.push(["到期日",dstr(r.maturity)+soon]);
   }else{
+   rows.push(["貨幣",r.ccy||"HKD"]);
    rows.push(["本金（初始金額）",plain0(r.initial)+" "+(r.ccy||"HKD")]);
    rows.push(["現值（當前金額）",plain0(r.current)+" "+(r.ccy||"HKD")]);
    rows.push(["大約港幣（現值）",money20(hkdOf(r))]);
    rows.push(["預計利息",profitOf(r)!=null?money20(profitOf(r)):"—"]);
+   rows.push(["開始日期",dstr(r.start)]);
+   rows.push(["到期日",dstr(r.maturity)+soon]);
   }
-  const d=daysTo(r.maturity);
-  const soon=r.maturity?(d<0?"（已到期）":d<=60?"（"+d+" 日後到期）":""):"";
-  rows.push(["開始日期",dstr(r.start)]);
-  rows.push(["到期日",dstr(r.maturity)+soon]);
   return rows;
  };
  const sumCount=3+(Math.abs(t.maturityProfit-t.profit)>0.01?1:0);

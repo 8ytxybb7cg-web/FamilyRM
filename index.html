@@ -52,6 +52,10 @@ button{border:1px solid #7fa0a8;border-radius:2px;padding:7px 14px;background:#e
 .setup h2{margin:0 0 6px;font-size:15px;color:#123a42}.setup .row{margin-top:10px}
 .demoBanner{background:#fff3cd;border:1px solid #c9b458;color:#6b5510;padding:7px 10px;font-size:12px;font-weight:700;margin:10px 0}
 /* customer selector = terminal pull-down field */
+.fxBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#eef4f5;border:1px solid #c8d8db;padding:9px 12px;margin:0 0 12px;font-size:14px}
+.fxBar input{width:110px;padding:7px 9px;border:1px solid #9fb6ba;font-size:16px}
+.fxBar button{padding:8px 12px}
+.fxBar .fxNote{color:#4c6268;font-size:12.5px;width:100%}
 .custRow{display:flex;align-items:center;gap:8px;margin-top:12px}
 .custRow .clbl{font-size:13px;color:#33565e;white-space:nowrap;font-weight:700}
 .custSelect{flex:1;min-width:0;max-width:100%;appearance:none;-webkit-appearance:none;
@@ -144,6 +148,13 @@ input[type=date]{width:auto;background:#f6e8ee}
 </div>
 <div class="demoBanner" id="demoBanner" hidden>示範資料（假數字）· 未連接 Google Sheet</div>
 
+<div class="fxBar"><b>最新匯率</b><span>1 美元 = HK$</span>
+<input id="fxInput" inputmode="decimal" placeholder="例如 7.8349">
+<button onclick="saveFx()">儲存匯率</button>
+<button onclick="tryFetchFx()">自動抓取</button>
+<button onclick="clearFx()">清除</button>
+<a href="https://global.1qbank.com/lounge/hongkong/ko/rate/index.html" target="_blank" rel="noopener">開啟匯率頁</a>
+<span class="fxNote" id="fxNote"></span></div>
 <div class="custRow"><label class="clbl" for="clientSelect">客戶</label><select class="custSelect" id="clientSelect" onchange="client=this.value;render()"></select></div>
 <div id="view"></div>
 <div style="text-align:right;margin-top:16px"><button onclick="changeSheet()">換一張 Sheet</button></div>
@@ -160,6 +171,11 @@ const SEED=[
  {owner:"示範客戶乙",start:"2026-02-20",maturity:"2027-02-20",bank:"示範銀行",type:"貨幣基金",account:"444455556666",ccy:"CNY",initial:100000,current:102800,hkd:111024,profit:3024,principal:108000}
 ];
 let items=[],summary=[],client="全部",hide=false,demo=true,stmtDate=new Date().toISOString().slice(0,10);
+let fx=null;try{fx=JSON.parse(localStorage.getItem("frm_fx_usdhkd")||"null")}catch(e){}
+const fxRate=()=>fx&&fx.rate>0?fx.rate:null;
+const hkdOf=r=>(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.current!=null)?num(r.current)*fxRate():(r.hkd!=null?r.hkd:r.current);
+const profitOf=r=>(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.principal!=null)?hkdOf(r)-num(r.principal):r.profit;
+const fxLabel=()=>fxRate()?("匯率：1 美元 = HK$"+fxRate().toFixed(6).replace(/0+$/,"").replace(/\.$/,"")+"（基本匯率"+(fx.at?"，"+fx.at+" 輸入":"")+"）"):"";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>Number(v||0);
@@ -172,9 +188,9 @@ function toast(t){$("toast").textContent=t;$("toast").style.display="block";setT
 function toggleHide(){hide=!hide;$("hideBtn").textContent=hide?"顯示金額":"隱藏金額";render()}
 function owners(){return[...new Set(items.map(r=>r.owner).filter(Boolean))]}
 function totalsOf(list){return{
- hkd:list.reduce((s,r)=>s+num(r.hkd!=null?r.hkd:(r.ccy==="HKD"?r.current:0)),0),
+ hkd:list.reduce((s,r)=>s+num(hkdOf(r)),0),
  principal:list.reduce((s,r)=>s+num(r.principal),0),
- profit:list.reduce((s,r)=>s+num(r.profit),0),
+ profit:list.reduce((s,r)=>s+num(profitOf(r)),0),
  count:list.length,
  lastMaturity:list.map(r=>r.maturity).filter(Boolean).sort().pop()||null}}
 
@@ -327,20 +343,20 @@ function assetHTML(r){
  const row=(k,v)=>`<tr><td class="k">${k}</td><td class="v mono fit">${v}</td></tr>`;
  return `<table class="assetTable">
  <tr><th class="fit">${esc(r.bank||"—")} · ${esc(r.type||"資產")} ${maturityBadge(r)}</th>
- <th class="r mono fit">${fmt(r.hkd!=null?r.hkd:r.current)}</th></tr>
+ <th class="r mono fit">${fmt(hkdOf(r))}</th></tr>
  ${row("賬戶號碼",maskAcct(r.account))}
  ${row("貨幣",esc(r.ccy||"HKD"))}
  ${row("本金（初始金額）",fmtPlain(r.initial)+" "+esc(r.ccy||"HKD"))}
  ${row("現值（當前金額）",fmtPlain(r.current)+" "+esc(r.ccy||"HKD"))}
- ${row("大約港幣",fmt(r.hkd!=null?r.hkd:r.current))}
- ${r.profit!=null?row("預計利息",fmt(r.profit)):""}
+ ${row("大約港幣",fmt(hkdOf(r)))}
+ ${profitOf(r)!=null?row("預計利息",fmt(profitOf(r))):""}
  ${row("開始日期",dstr(r.start))}
  ${row("到期日",dstr(r.maturity))}
  </table>`;
 }
 function allocHTML(list){
  const by={};let total=0;
- for(const r of list){const v=num(r.hkd!=null?r.hkd:r.current);by[r.type||"其他"]=(by[r.type||"其他"]||0)+v;total+=v}
+ for(const r of list){const v=num(hkdOf(r));by[r.type||"其他"]=(by[r.type||"其他"]||0)+v;total+=v}
  if(!total)return"";
  const cols=["#0b7f8c","#1c6fb8","#0b4f8a","#c9a227","#5b8c5a","#8a6d3b","#888"];
  const entries=Object.entries(by).sort((a,b)=>b[1]-a[1]);
@@ -377,13 +393,13 @@ function renderAll(os){
    const list=items.filter(r=>r.owner===o),tt=totalsOf(list);
    const sm=summary.find(s=>s.owner===o);
    return `<button class="card" data-o="${esc(o)}" onclick="client=this.dataset.o;render()">
-   <span class="name">${esc(o)}</span><b class="mono">${fmt(sm&&sm.total!=null?sm.total:tt.hkd)}</b>
+   <span class="name">${esc(o)}</span><b class="mono">${fmt(!fxRate()&&sm&&sm.total!=null?sm.total:tt.hkd)}</b>
    <span>本金 ${fmt(sm&&sm.principal!=null?sm.principal:tt.principal)}<br>
-   ${sm&&sm.interest!=null?"總利息 "+fmt(sm.interest)+"<br>":"預計利潤 "+fmt(tt.profit)+"<br>"}
+   ${!fxRate()&&sm&&sm.interest!=null?"總利息 "+fmt(sm.interest)+"<br>":"預計利潤 "+fmt(tt.profit)+"<br>"}
    ${tt.count} 項資產 · 最後到期 ${dstr(sm&&sm.last?sm.last:tt.lastMaturity)}</span></button>`}).join("")}</div>
  ${soon.length?`<div class="secTitle">60 日內到期</div><div class="stmt">${soon.map(r=>
    `<div class="asset"><div class="top"><h3>${esc(r.owner)} · ${esc(r.bank)} ${esc(r.type)}</h3>
-   <div class="hkd mono">${fmt(r.hkd!=null?r.hkd:r.current)}</div></div>${maturityBadge(r)}
+   <div class="hkd mono">${fmt(hkdOf(r))}</div></div>${maturityBadge(r)}
    <div class="meta">到期 ${dstr(r.maturity)} · 賬號 ${maskAcct(r.account)}</div></div>`).join("")}</div>`:""}`;
 }
 function renderClient(o){
@@ -403,13 +419,13 @@ function renderClient(o){
     </div>
    </div>
    <table class="sumTable">
-    ${sumRow("總資產（大約港幣）",fmt(sm&&sm.total!=null?sm.total:t.hkd),"total")}
+    ${sumRow("總資產（大約港幣）",fmt(!fxRate()&&sm&&sm.total!=null?sm.total:t.hkd),"total")}
     ${sumRow("本金",fmt(sm&&sm.principal!=null?sm.principal:t.principal))}
-    ${sumRow(sm&&sm.interest!=null?"總利息":"預計利息",fmt(sm&&sm.interest!=null?sm.interest:t.profit))}
+    ${sumRow(!fxRate()&&sm&&sm.interest!=null?"總利息":"預計利息",fmt(!fxRate()&&sm&&sm.interest!=null?sm.interest:t.profit))}
    </table>
    ${allocHTML(list)}
    ${list.length?list.map(assetHTML).join(""):'<div class="empty">呢位客戶未有資產紀錄</div>'}
-   <div class="note" style="padding:10px 14px">金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。</div>
+   <div class="note" style="padding:10px 14px">${fxLabel()?esc(fxLabel())+"，美元資產按此匯率換算。<br>":""}金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。</div>
   </div>
   <button class="exportBtn" onclick="exportPNG()">儲存結單圖片（傳送用）</button>
   <div class="note">圖片會顯示金額（唔受隱藏金額影響），傳送前請確認收件人。</div>
@@ -425,7 +441,7 @@ function exportPNG(){
  /* Chinese bank-statement table, large type for elders.
     Per asset: header band + label:value rows (賬戶/貨幣/本金/現值/大約港幣/預計利息/到期日) */
  const W=1080,pad=64;
- const headH=330,sumH=3*74,assetH=64+7*58+18,footH=110;
+ const headH=330,sumH=3*74,assetH=64+7*58+18,footH=fxRate()?150:110;
  const H=headH+sumH+list.length*assetH+footH;
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");
@@ -460,8 +476,8 @@ function exportPNG(){
  };
  sumRow("總資產（大約港幣）",money2(sm&&sm.total!=null?sm.total:t.hkd),true);
  sumRow("本金",money2(sm&&sm.principal!=null?sm.principal:t.principal),false);
- sumRow(sm&&sm.interest!=null?"總利息":"預計利息",
-        money2(sm&&sm.interest!=null?sm.interest:t.profit),false);
+ sumRow(!fxRate()&&sm&&sm.interest!=null?"總利息":"預計利息",
+        money2(!fxRate()&&sm&&sm.interest!=null?sm.interest:t.profit),false);
  const kv=(k,v)=>{
   x.fillStyle="#4c6268";x.font=F(400,32);x.fillText(k,pad+16,y+42);
   x.fillStyle="#1d2b30";x.textAlign="right";
@@ -475,20 +491,21 @@ function exportPNG(){
   x.fillStyle="#ffffff";x.textAlign="left";
   x.fillText(fitText((r.bank||"—")+" · "+(r.type||"資產"),560,700,36),pad+16,y+44);
   x.textAlign="right";
-  x.fillText(fitText(money2(r.hkd!=null?r.hkd:r.current),340,800,36),W-pad-16,y+44);
+  x.fillText(fitText(money2(hkdOf(r)),340,800,36),W-pad-16,y+44);
   x.textAlign="left";y+=64;
   kv("賬戶號碼",maskAcct(r.account));
   kv("貨幣",r.ccy||"HKD");
   kv("本金（初始金額）",plain(r.initial)+" "+(r.ccy||"HKD"));
   kv("現值（當前金額）",plain(r.current)+" "+(r.ccy||"HKD"));
-  kv("大約港幣",money2(r.hkd!=null?r.hkd:r.current));
-  kv("預計利息",r.profit!=null?money2(r.profit):"—");
+  kv("大約港幣",money2(hkdOf(r)));
+  kv("預計利息",profitOf(r)!=null?money2(profitOf(r)):"—");
   const d=daysTo(r.maturity);
   const soon=r.maturity?(d<0?"（已到期）":d<=60?"（"+d+" 日後到期）":""):"";
   kv("到期日",dstr(r.maturity)+soon);
   y+=8;
  }
  y+=54;x.fillStyle="#7b9298";x.font=F(400,28);x.textAlign="center";
+ if(fxRate()){x.fillText(fxLabel()+"，美元資產按此匯率換算。",W/2,y);y+=42}
  x.fillText("金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。",W/2,y);
  cv.toBlob(async blob=>{
   if(!blob){toast("出圖失敗，請再試");return}
@@ -503,6 +520,30 @@ function exportPNG(){
  },"image/png");
 }
 
+function fxUI(){
+ const inp=$("fxInput");if(inp&&document.activeElement!==inp)inp.value=fxRate()?fxRate():"";
+ $("fxNote").textContent=fxRate()?fxLabel()+"；美元資產已按此匯率重計大約港幣，總數由重計後資產加總。"
+  :"未入匯率：大約港幣照用 Google Sheet 數字。銀行匯率頁唔容許其他網站自動讀取，請開啟匯率頁照 Basic rate 輸入，入一次會記住。";
+}
+function saveFx(){
+ const v=parseFloat($("fxInput").value);
+ if(!(v>5&&v<10)){toast("匯率唔正確，請入例如 7.8349");return}
+ fx={rate:v,at:new Date().toISOString().slice(0,10)};
+ localStorage.setItem("frm_fx_usdhkd",JSON.stringify(fx));fxUI();render();toast("匯率已儲存，美元資產已重計");
+}
+function clearFx(){fx=null;localStorage.removeItem("frm_fx_usdhkd");fxUI();render();toast("已清除匯率，改用 Sheet 大約港幣")}
+async function tryFetchFx(){
+ toast("嘗試抓取最新匯率…");
+ try{
+  const res=await fetch("https://global.1qbank.com/lg/exchangeRate/detail.json",{method:"POST",
+   headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"brCd=0084&baseCcy="});
+  const data=await res.json();
+  const rec=(data.jres&&data.jres.rec||[]).find(r=>r.ccy==="HKD");
+  if(!rec)throw new Error("no HKD");
+  fx={rate:parseFloat(rec.basicHrt),at:rec.makeIl+" "+rec.gosiTime};
+  localStorage.setItem("frm_fx_usdhkd",JSON.stringify(fx));fxUI();render();toast("已抓取最新基本匯率");
+ }catch(e){toast("銀行唔容許自動抓取，請開啟匯率頁照 Basic rate 手動輸入")}
+}
 function menuGo(k){
  document.querySelectorAll(".topbar button").forEach(b=>b.classList.remove("on"));
  if(event&&event.currentTarget)event.currentTarget.classList.add("on");
@@ -516,7 +557,7 @@ function menuGo(k){
 }
 (function(){const d=new Date(),p=n=>String(n).padStart(2,"0");
  const t=p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear();
- $("bizDate").textContent=t;$("statusDate").textContent="BIZ Date: "+t;})();
+ $("bizDate").textContent=t;$("statusDate").textContent="BIZ Date: "+t;fxUI();})();
 window.addEventListener("resize",()=>requestAnimationFrame(fitAll));
 if(localStorage.getItem("frm_sheet_id"))loadSheet();else loadDemo();
 setInterval(()=>{if(!demo&&localStorage.getItem("frm_sheet_id"))loadSheet(true)},60000);

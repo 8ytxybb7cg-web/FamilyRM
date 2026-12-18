@@ -200,9 +200,11 @@ let fxManual=null;try{fxManual=JSON.parse(localStorage.getItem("frm_fx_usdhkd")|
 let fxAuto=null;
 const fx=()=>fxManual||fxAuto;
 const fxRate=()=>{const f=fx();return f&&f.rate>0?f.rate:null};
-/* 定期：Sheet「當前金額」一開就入到期本金＋利息，現值按結單日期
-   比例計已累計利息；到期金額照舊係當前金額。非定期不變。 */
+/* 定期／保單：Sheet「當前金額」一開就入本金加收益（P+I）；
+   定期現值按結單日期比例計已累計收益，到期金額即 P+I。
+   投資嘅收益叫當前收益。用詞統一「收益」，計算不變。 */
 const isTD=r=>String(r.type||"").includes("定期");
+const isPolicy=r=>/保單|保險/.test(String(r.type||""));
 function tdFrac(r){
  if(!isTD(r)||!r.start||!r.maturity)return null;
  const t0=Date.parse(r.start+"T00:00:00"),t1=Date.parse(r.maturity+"T00:00:00");
@@ -211,7 +213,7 @@ function tdFrac(r){
  return Math.min(1,Math.max(0,(tn-t0)/(t1-t0)));
 }
 /* 定期本金讀 Sheet「本金」港幣數（唔係初始金額）；
-   總利息讀「預計利潤」港幣數，累計按日期比例。 */
+   總收益讀 Sheet 預計收益欄港幣數，累計按日期比例。 */
 const tdPrincipalHKD=r=>{
  if(r.principal!=null&&num(r.principal)>0)return num(r.principal);
  if(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.initial!=null)return num(r.initial)*fxRate();
@@ -457,7 +459,7 @@ function parseAssets(data){
   initial:find(x=>x.includes("初始"),7),
   current:find(x=>x.includes("當前")||x.includes("現時")||x.includes("現值"),8),
   hkd:find(x=>x.includes("港幣"),9),
-  profit:find(x=>x.includes("利潤")||x.includes("利息")||x.includes("盈利"),10),
+  profit:find(x=>x.includes("收益")||x.includes("利潤")||x.includes("利息")||x.includes("盈利"),10),
   principal:find(x=>x.includes("本金"),11)
  };
  const out=[];let rowIdx=1;
@@ -483,7 +485,7 @@ function parseSummary(data){
  const find=colFinder(labels);
  const col={owner:find(x=>x.includes("所有人"),0),years:find(x=>x.includes("年期"),1),
   last:find(x=>x.includes("最後到期")||x.includes("到期"),2),
-  principal:find(x=>x.includes("本金"),3),interest:find(x=>x.includes("總利息")||x.includes("利息"),4),
+  principal:find(x=>x.includes("本金"),3),interest:find(x=>x.includes("總收益")||x.includes("收益")||x.includes("總利息")||x.includes("利息"),4),
   total:find(x=>x.includes("總數")||x.includes("總額"),5)};
  const out=[];
  for(const r of table.rows||[]){
@@ -519,9 +521,9 @@ function assetHTML(r){
   row("到期日",dstr(r.maturity)):
   row("貨幣",esc(r.ccy||"HKD"))+
   row("本金（初始金額）",fmtPlain(r.initial)+" "+esc(r.ccy||"HKD"))+
-  row("現值（當前金額）",fmtPlain(r.current)+" "+esc(r.ccy||"HKD"))+
-  row("大約港幣（現值）",fmt(hkdOf(r)))+
-  (profitOf(r)!=null?row("預計利息",fmt(profitOf(r))):"")+
+  row(isPolicy(r)?"到期金額":"現值（當前金額）",fmtPlain(r.current)+" "+esc(r.ccy||"HKD"))+
+  row(isPolicy(r)?"大約港幣（到期金額）":"大約港幣（現值）",fmt(hkdOf(r)))+
+  (profitOf(r)!=null?row(isPolicy(r)?"預計收益":"當前收益",fmt(profitOf(r))):"")+
   row("開始日期",dstr(r.start))+
   row("到期日",dstr(r.maturity))}
  </table>`;
@@ -541,19 +543,19 @@ function assetDetailHTML(r){
  ${tdFrac(r)!=null?
   row("本金（港幣）",fmt(tdPrincipalHKD(r)))+
   row("初始金額",ccyAmt(r.initial))+
-  row("當前金額（到期本金＋利息）",ccyAmt(r.current))+
-  row("已累計利息",fmt(tdAccruedHKD(r)))+
-  row("到期總利息",fmt(tdTotalIntHKD(r)))+
+  row("本金加收益（P+I）",ccyAmt(r.current))+
+  row("已累計收益",fmt(tdAccruedHKD(r)))+
+  row("到期總收益",fmt(tdTotalIntHKD(r)))+
   row("現值",fmt(tdValueHKD(r)))+
   row("到期金額",fmt(tdMaturityHKD(r)))+
   row("大約港幣",hkdOrDash(r.hkd))+
-  row("預計利潤",hkdOrDash(r.profit)):
+  row("預計收益",hkdOrDash(r.profit)):
   row("本金（港幣）",hkdOrDash(r.principal))+
   row("初始金額",ccyAmt(r.initial))+
-  row("當前金額",ccyAmt(r.current))+
-  row("大約港幣（現值）",fmt(hkdOf(r)))+
+  row(isPolicy(r)?"本金加收益（P+I）":"當前金額",ccyAmt(r.current))+
+  row(isPolicy(r)?"大約港幣（到期金額）":"大約港幣（現值）",fmt(hkdOf(r)))+
   row("大約港幣",hkdOrDash(r.hkd))+
-  row("預計利潤",profitOf(r)!=null?fmt(profitOf(r)):"—")}
+  row(isPolicy(r)?"預計收益":"當前收益",profitOf(r)!=null?fmt(profitOf(r)):"—")}
  ${row("開始日期",dstr(r.start))}
  ${row("到期日",dstr(r.maturity))}
  </table>`;
@@ -590,7 +592,7 @@ function renderAll(os){
  <div class="hero"><div class="lbl fit">全部客戶總資產（大約港幣）</div>
  <div class="big mono fit">${fmt(t.hkd)}</div>
  <div class="row3"><div><span class="fit">本金</span><b class="mono fit">${fmt(t.principal)}</b></div>
- <div><span class="fit">已累計利息</span><b class="mono fit">${fmt(t.profit)}</b></div>
+ <div><span class="fit">已累計收益</span><b class="mono fit">${fmt(t.profit)}</b></div>
  <div><span class="fit">資產項目</span><b class="fit">${t.count} 項</b></div></div></div>
  <div class="secTitle">客戶總覽（撳入去出結單）</div>
  <div class="grid">${os.map(o=>{
@@ -599,8 +601,8 @@ function renderAll(os){
    return `<button class="card" data-o="${esc(o)}" onclick="client=this.dataset.o;render()">
    <span class="name">${esc(o)}</span><b class="mono">${fmt(tt.hkd)}</b>
    <span>本金 ${fmt(tt.principal)}<br>
-   已累計利息 ${fmt(tt.profit)}<br>
-   ${Math.abs(tt.maturityProfit-tt.profit)>0.01?"到期總利息 "+fmt(tt.maturityProfit)+"<br>":""}
+   已累計收益 ${fmt(tt.profit)}<br>
+   ${Math.abs(tt.maturityProfit-tt.profit)>0.01?"到期總收益 "+fmt(tt.maturityProfit)+"<br>":""}
    ${tt.count} 項資產 · 最後到期 ${dstr(sm&&sm.last?sm.last:tt.lastMaturity)}</span></button>`}).join("")}</div>
  ${soon.length?`<div class="secTitle">60 日內到期</div><div class="stmt">${soon.map(r=>
    `<div class="asset"><div class="top"><h3>${esc(r.owner)} · ${esc(r.bank)} ${esc(r.type)}</h3>
@@ -631,12 +633,12 @@ function renderClient(o){
    <table class="sumTable">
     ${sumRow("總資產（大約港幣）",fmt(t.hkd),"total")}
     ${sumRow("本金",fmt(t.principal))}
-    ${sumRow("已累計利息",fmt(t.profit))}
-    ${Math.abs(t.maturityProfit-t.profit)>0.01?sumRow("到期總利息",fmt(t.maturityProfit)):""}
+    ${sumRow("已累計收益",fmt(t.profit))}
+    ${Math.abs(t.maturityProfit-t.profit)>0.01?sumRow("到期總收益",fmt(t.maturityProfit)):""}
    </table>
    ${allocHTML(list)}
    ${list.length?list.map(assetHTML).join(""):'<div class="empty">呢位客戶未有資產紀錄</div>'}
-   <div class="note" style="padding:10px 14px">${fxLabel()?esc(fxLabel())+"，美元資產按此匯率換算。<br>":""}定期現值按結單日期比例計已累計利息，到期金額為本金加全部利息。金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。</div>
+   <div class="note" style="padding:10px 14px">${fxLabel()?esc(fxLabel())+"，美元資產按此匯率換算。<br>":""}定期現值按結單日期比例計已累計收益，到期金額為本金加全部收益。金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。</div>
   </div>
   <button class="exportBtn" onclick="exportPNG()">儲存結單圖片（傳送用）</button>
   <div class="note">圖片會顯示金額（唔受隱藏金額影響），傳送前請確認收件人。</div>
@@ -650,7 +652,7 @@ function exportPNG(){
   .sort((a,b)=>String(a.maturity||"9999").localeCompare(String(b.maturity||"9999")));
  const t=totalsOf(list),sm=summary.find(s=>s.owner===o);
  /* Chinese bank-statement table, large type for elders.
-    Per asset: header band + label:value rows (賬戶/貨幣/本金/現值/大約港幣/預計利息/到期日) */
+    Per asset: header band + label:value rows (賬戶/貨幣/本金/現值/大約港幣/收益/到期日) */
  const W=1080,pad=64;
  const plain0=v=>num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
  const money20=v=>"HK$"+plain0(v);
@@ -667,9 +669,9 @@ function exportPNG(){
   }else{
    rows.push(["貨幣",r.ccy||"HKD"]);
    rows.push(["本金（初始金額）",plain0(r.initial)+" "+(r.ccy||"HKD")]);
-   rows.push(["現值（當前金額）",plain0(r.current)+" "+(r.ccy||"HKD")]);
-   rows.push(["大約港幣（現值）",money20(hkdOf(r))]);
-   rows.push(["預計利息",profitOf(r)!=null?money20(profitOf(r)):"—"]);
+   rows.push([isPolicy(r)?"到期金額":"現值（當前金額）",plain0(r.current)+" "+(r.ccy||"HKD")]);
+   rows.push([isPolicy(r)?"大約港幣（到期金額）":"大約港幣（現值）",money20(hkdOf(r))]);
+   rows.push([isPolicy(r)?"預計收益":"當前收益",profitOf(r)!=null?money20(profitOf(r)):"—"]);
    rows.push(["開始日期",dstr(r.start)]);
    rows.push(["到期日",dstr(r.maturity)+soon]);
   }
@@ -690,7 +692,7 @@ function exportPNG(){
  /* Footer: exactly 3 lines (with FX), tighter spacing, font shrinks to fit */
  const footLines=[
   ...(fxRate()?[fxLabel().replace("1 美元 = ","1美元=").replace("，報價 "," ")+"，美元資產按此換算。"]:[]),
-  "定期現值按結單日期比例計已累計利息，到期金額為本金加全部利息。",
+  "定期現值按結單日期比例計已累計收益，到期金額為本金加全部收益。",
   "金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。"];
  let footSz=28;meas.font=F0(400,footSz);
  while(footSz>20&&footLines.some(l=>meas.measureText(l).width>W-pad*2-32)){footSz-=1;meas.font=F0(400,footSz)}
@@ -730,8 +732,8 @@ function exportPNG(){
  };
  sumRow("總資產（大約港幣）",money2(t.hkd),true);
  sumRow("本金",money2(t.principal),false);
- sumRow("已累計利息",money2(t.profit),false);
- if(Math.abs(t.maturityProfit-t.profit)>0.01)sumRow("到期總利息",money2(t.maturityProfit),false);
+ sumRow("已累計收益",money2(t.profit),false);
+ if(Math.abs(t.maturityProfit-t.profit)>0.01)sumRow("到期總收益",money2(t.maturityProfit),false);
  const kv=(k,v)=>{
   x.fillStyle="#4c6268";x.font=F(400,32);x.fillText(k,pad+16,y+42);
   const labelW=x.measureText(k).width;

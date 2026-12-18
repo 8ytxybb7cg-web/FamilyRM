@@ -1,0 +1,385 @@
+<!DOCTYPE html><html lang="zh-Hant-HK"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FamilyRM · 家庭資產</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="theme-color" content="#5b1220"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FamilyRM">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:#f7f2f0;color:#2b1a1e}
+.wrap{max-width:780px;margin:auto;padding:16px 14px 64px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font-size:27px;margin:6px 0 2px;color:#5b1220;letter-spacing:.5px}.sub{color:#8a7378;font-size:13px;line-height:1.5}
+button{border:0;border-radius:999px;padding:9px 14px;background:#fff;color:#7a1f33;font-weight:600;box-shadow:0 1px 4px #0001;cursor:pointer;font-size:14px}
+.hbtns{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.hero{background:linear-gradient(135deg,#4a0e1b,#7a1f33 60%,#93354c);color:#fff;border-radius:24px;padding:22px;margin:14px 0;box-shadow:0 8px 24px #5b122033}
+.hero .lbl{opacity:.85;font-size:14px}.hero .big{font-size:38px;font-weight:800;margin:4px 0}
+.hero .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.hero .row3 div{background:#ffffff1f;border-radius:14px;padding:10px}.hero .row3 span{font-size:12px;opacity:.85;display:block}
+.hero .row3 b{font-size:17px}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"liga" 0,"calt" 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#fff;border-radius:18px;padding:15px;box-shadow:0 1px 5px #0001;text-align:left;width:100%}
+.card b{font-size:21px;display:block;color:#5b1220}.card span{color:#8a7378;font-size:13px}
+.card .name{font-size:18px;font-weight:800;color:#2b1a1e}
+.setup{background:#fdf2f4;border:1px solid #f3cdd6;border-radius:18px;padding:16px;margin:14px 0;line-height:1.65;font-size:14px}
+.setup h2{margin:0 0 6px;font-size:18px;color:#5b1220}.setup .row{margin-top:10px}
+.demoBanner{background:#fbe3e9;color:#7a1f33;border-radius:12px;padding:9px 13px;font-size:13px;font-weight:700;margin:10px 0}
+.chips{display:flex;gap:8px;overflow:auto;padding:14px 0 8px;-webkit-overflow-scrolling:touch}
+.chip{white-space:nowrap}.chip.on{background:#7a1f33;color:#fff}
+input{width:100%;padding:11px;border:1px solid #e8d8dc;border-radius:12px;font-size:16px;background:#fff;min-width:0;max-width:100%}
+input[type=date]{width:auto}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}
+.row button{flex:0 0 auto;background:#7a1f33;color:#fff}
+.stmt{background:#fff;border-radius:22px;padding:20px;box-shadow:0 2px 10px #0001;margin:12px 0}
+.stmt .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2px solid #f3d9df;padding-bottom:12px}
+.stmt .client{font-size:24px;font-weight:800;color:#5b1220}
+.stmt .date{color:#8a7378;font-size:13px;text-align:right}
+.totals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
+.totals div{background:#faf3f4;border-radius:14px;padding:11px}.totals span{font-size:12px;color:#8a7378;display:block}
+.totals b{font-size:17px;color:#5b1220}
+.alloc{margin:6px 0 12px}.alloc .bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#f1e2e5}
+.alloc .legend{font-size:12px;color:#6b565c;margin-top:6px;line-height:1.7}
+.asset{border-top:1px solid #f3e4e7;padding:13px 0}
+.asset .top{display:flex;justify-content:space-between;gap:10px}
+.asset h3{margin:0;font-size:17px}.asset .hkd{font-weight:800;color:#7a1f33;font-size:17px;white-space:nowrap}
+.meta{color:#6b565c;font-size:13.5px;line-height:1.7;margin-top:3px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#fbe3e9;color:#7a1f33;font-size:12px;font-weight:700;margin-right:5px}
+.badge.red{background:#fee2e2;color:#991b1b}.badge.amber{background:#fef3c7;color:#92400e}.badge.grey{background:#e7e5e4;color:#57534e}.badge.green{background:#dcfce7;color:#166534}
+.exportBtn{width:100%;background:linear-gradient(135deg,#5b1220,#93354c);color:#fff;padding:15px;font-size:16px;border-radius:16px;margin-top:14px}
+.note{font-size:12px;color:#a08a8f;text-align:center;margin-top:8px;line-height:1.6}
+.secTitle{font-size:17px;font-weight:800;color:#5b1220;margin:18px 2px 8px}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#2b1a1e;color:#fff;padding:10px 16px;border-radius:999px;display:none;z-index:9;max-width:92vw;text-align:center}
+.empty{text-align:center;color:#b09aa0;padding:34px}
+@media(max-width:430px){.hero .big{font-size:32px}.totals b{font-size:15px}.hero .row3 b{font-size:15px}}
+</style></head><body><div class="wrap">
+<header><div><h1>FamilyRM</h1><div class="sub" id="mode">載入緊…</div></div>
+<div class="hbtns"><button id="hideBtn" onclick="toggleHide()">隱藏金額</button>
+<button onclick="refresh()">↻ 更新</button></div></header>
+
+<div class="setup" id="setupCard" hidden>
+<h2>連接你張 Google Sheet</h2>
+呢個平台淨係方便你睇數同出 statement，唔會改你啲資料；更新照返去 Google Sheet 改就得。<br>
+1. 喺 Sheet 撳 Share，設定 <b>Anyone with the link → Viewer</b>（唔使 Editor）<br>
+2. 複製連結貼喺下面，撳連接。連結只會存喺呢部機，唔會上傳。<br>
+會自動讀「工作表1」同「分析表」兩個分頁。
+<div class="row"><input id="sheetLink" placeholder="貼上 Google Sheet 分享連結">
+<button onclick="saveSheet()">連接</button></div>
+</div>
+<div class="demoBanner" id="demoBanner" hidden>示範資料（假數字）· 未連接 Google Sheet</div>
+
+<div class="chips" id="chips"></div>
+<div id="view"></div>
+<div style="text-align:center;margin-top:20px"><button onclick="changeSheet()">換一張 Sheet</button></div>
+</div>
+<div id="toast"></div>
+<script>
+/* 示範資料：全部假數字，唔係真資產 */
+const SEED=[
+ {owner:"示範客戶甲",start:"2026-01-15",maturity:"2027-01-15",bank:"示範銀行",type:"定期",account:"123456789012",ccy:"HKD",initial:500000,current:512500,hkd:512500,profit:12500,principal:500000},
+ {owner:"示範客戶甲",start:"2026-06-01",maturity:"2026-12-28",bank:"示範銀行",type:"定期",account:"987654321098",ccy:"USD",initial:50000,current:51100,hkd:398580,profit:8580,principal:390000},
+ {owner:"示範客戶甲",start:"2025-03-10",maturity:"2028-03-10",bank:"示範證券",type:"債券基金",account:"555544443333",ccy:"HKD",initial:300000,current:318000,hkd:318000,profit:18000,principal:300000},
+ {owner:"示範客戶乙",start:"2026-09-01",maturity:"2027-03-01",bank:"示範銀行",type:"定期",account:"111122223333",ccy:"HKD",initial:200000,current:203600,hkd:203600,profit:3600,principal:200000},
+ {owner:"示範客戶乙",start:"2026-02-20",maturity:"2027-02-20",bank:"示範銀行",type:"貨幣基金",account:"444455556666",ccy:"CNY",initial:100000,current:102800,hkd:111024,profit:3024,principal:108000}
+];
+let items=[],summary=[],client="全部",hide=false,demo=true,stmtDate=new Date().toISOString().slice(0,10);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>Number(v||0);
+const fmt=(v,ccy)=>hide?"***":(ccy?ccy+" ":"HK$")+num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPlain=v=>hide?"***":num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
+const maskAcct=a=>{const s=String(a||"").replace(/\s/g,"");return s?"•••• "+s.slice(-4):"—"};
+const dstr=v=>v||"—";
+function daysTo(v){if(!v)return 99999;const t=new Date(v+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/86400000)}
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800)}
+function toggleHide(){hide=!hide;$("hideBtn").textContent=hide?"顯示金額":"隱藏金額";render()}
+function owners(){return[...new Set(items.map(r=>r.owner).filter(Boolean))]}
+function totalsOf(list){return{
+ hkd:list.reduce((s,r)=>s+num(r.hkd!=null?r.hkd:(r.ccy==="HKD"?r.current:0)),0),
+ principal:list.reduce((s,r)=>s+num(r.principal),0),
+ profit:list.reduce((s,r)=>s+num(r.profit),0),
+ count:list.length,
+ lastMaturity:list.map(r=>r.maturity).filter(Boolean).sort().pop()||null}}
+
+/* ---- Google Sheet read-only (gviz JSONP, two tabs) ---- */
+function extractSheet(text){
+ const s=String(text||"").trim();
+ const m=s.match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+ if(m)return{id:m[1]};
+ if(/^[a-zA-Z0-9-_]{20,}$/.test(s))return{id:s};
+ return null;
+}
+function saveSheet(){
+ const r=extractSheet($("sheetLink").value);
+ if(!r){toast("搵唔到 Google Sheet 連結，請貼上完整分享連結");return}
+ localStorage.setItem("frm_sheet_id",r.id);
+ $("setupCard").hidden=true;loadSheet();
+}
+function changeSheet(){$("setupCard").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
+function refresh(){if(localStorage.getItem("frm_sheet_id"))loadSheet();else loadDemo()}
+function fetchTab(id,sheetName){
+ return new Promise((resolve,reject)=>{
+  const cb="frmCb"+Date.now()+Math.floor(Math.random()*1e6),script=document.createElement("script");
+  const timer=setTimeout(()=>{cleanup();reject(new Error("timeout"))},15000);
+  const cleanup=()=>{clearTimeout(timer);delete window[cb];script.remove()};
+  window[cb]=data=>{cleanup();resolve(data)};
+  script.onerror=()=>{cleanup();reject(new Error("load"))};
+  script.src="https://docs.google.com/spreadsheets/d/"+encodeURIComponent(id)+
+   "/gviz/tq?tqx=out:json;responseHandler:"+cb+"&headers=1"+
+   (sheetName?"&sheet="+encodeURIComponent(sheetName):"");
+  document.body.appendChild(script);
+ });
+}
+async function loadSheet(silent){
+ const id=localStorage.getItem("frm_sheet_id");if(!id){loadDemo();return}
+ if(!silent)$("mode").textContent="讀取緊 Google Sheet…";
+ try{
+  let main;
+  try{main=parseAssets(await fetchTab(id,"工作表1"))}
+  catch(e){main=parseAssets(await fetchTab(id,""))}
+  items=main;
+  try{summary=parseSummary(await fetchTab(id,"分析表"))}catch(e){summary=[]}
+  demo=false;$("demoBanner").hidden=true;$("setupCard").hidden=true;
+  if(client!=="全部"&&!owners().includes(client))client="全部";
+  $("mode").textContent="已連接 Google Sheet · 只供查看，更新請喺 Sheet 改 · "+
+   new Date().toLocaleTimeString("zh-HK",{hour:"2-digit",minute:"2-digit",hour12:false})+" 更新";
+  render();
+ }catch(e){fail()}
+}
+function fail(){
+ $("mode").textContent="讀取失敗，請檢查 Sheet 分享係咪 Anyone with the link → Viewer";
+ if(!items.length)loadDemo(true);
+ toast("讀唔到張 Sheet，請檢查分享設定");
+}
+function loadDemo(keepMode){
+ demo=true;items=structuredClone(SEED);summary=[];
+ $("demoBanner").hidden=false;
+ if(!localStorage.getItem("frm_sheet_id"))$("setupCard").hidden=false;
+ if(!keepMode)$("mode").textContent="示範資料 · 未連接 Google Sheet";
+ render();
+}
+function cellText(c){if(!c)return"";return String(c.f??c.v??"").trim()}
+function parseDate(c){
+ if(!c)return null;
+ const v=c.v;
+ if(typeof v==="string"){const d=v.match(/Date\((\d+),(\d+),(\d+)\)/);
+  if(d)return d[1]+"-"+String(+d[2]+1).padStart(2,"0")+"-"+String(d[3]).padStart(2,"0");}
+ const s=cellText(c);
+ if(!s||s==="-"||s==="—")return null;
+ let m=s.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+ if(m)return m[1]+"-"+String(+m[2]).padStart(2,"0")+"-"+String(+m[3]).padStart(2,"0");
+ m=s.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/); /* dd/mm/yyyy */
+ if(m)return m[3]+"-"+String(+m[2]).padStart(2,"0")+"-"+String(+m[1]).padStart(2,"0");
+ m=s.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+ if(m)return m[1]+"-"+String(+m[2]).padStart(2,"0")+"-"+String(+m[3]).padStart(2,"0");
+ m=s.match(/(\d{4})[-\/.](\d{1,2})/);
+ if(m)return m[1]+"-"+String(+m[2]).padStart(2,"0")+"-01";
+ return null;
+}
+function parseAmount(c){
+ if(!c)return null;
+ if(typeof c.v==="number")return c.v;
+ const n=parseFloat(cellText(c).replace(/[^0-9.\-]/g,""));
+ return isFinite(n)?n:null;
+}
+function colFinder(labels){return(test,fallback)=>{const i=labels.findIndex(test);return i>=0?i:fallback}}
+function parseAssets(data){
+ const table=data&&data.table;if(!table)throw new Error("No table");
+ const labels=(table.cols||[]).map(c=>String(c.label||"").trim());
+ const find=colFinder(labels);
+ const col={
+  owner:find(x=>x.includes("所有人")||x.includes("客戶")||x.includes("客名"),0),
+  start:find(x=>x.includes("開始"),1),
+  maturity:find(x=>x.includes("到期"),2),
+  bank:find(x=>x.includes("銀行"),3),
+  type:find(x=>x.includes("類型")||x.includes("種類"),4),
+  account:find(x=>x.includes("賬號")||x.includes("帳號")||x.includes("戶口"),5),
+  ccy:find(x=>x.includes("貨幣")||x.includes("幣"),6),
+  initial:find(x=>x.includes("初始"),7),
+  current:find(x=>x.includes("當前")||x.includes("現時")||x.includes("現值"),8),
+  hkd:find(x=>x.includes("港幣"),9),
+  profit:find(x=>x.includes("利潤")||x.includes("利息")||x.includes("盈利"),10),
+  principal:find(x=>x.includes("本金"),11)
+ };
+ const out=[];
+ for(const r of table.rows||[]){
+  const c=r.c||[];
+  const owner=cellText(c[col.owner]);
+  if(!owner||/總計|合計|total/i.test(owner))continue;
+  if(owner.includes("所有人"))continue;
+  const acctCell=c[col.account];
+  const account=acctCell?(typeof acctCell.v==="number"?String(Math.trunc(acctCell.v)):cellText(acctCell)):"";
+  out.push({owner,start:parseDate(c[col.start]),maturity:parseDate(c[col.maturity]),
+   bank:cellText(c[col.bank]),type:cellText(c[col.type]),account,
+   ccy:cellText(c[col.ccy])||"HKD",initial:parseAmount(c[col.initial]),
+   current:parseAmount(c[col.current]),hkd:parseAmount(c[col.hkd]),
+   profit:parseAmount(c[col.profit]),principal:parseAmount(c[col.principal])});
+ }
+ if(!out.length)throw new Error("Empty");
+ return out;
+}
+function parseSummary(data){
+ const table=data&&data.table;if(!table)throw new Error("No table");
+ const labels=(table.cols||[]).map(c=>String(c.label||"").trim());
+ const find=colFinder(labels);
+ const col={owner:find(x=>x.includes("所有人"),0),years:find(x=>x.includes("年期"),1),
+  last:find(x=>x.includes("最後到期")||x.includes("到期"),2),
+  principal:find(x=>x.includes("本金"),3),interest:find(x=>x.includes("總利息")||x.includes("利息"),4),
+  total:find(x=>x.includes("總數")||x.includes("總額"),5)};
+ const out=[];
+ for(const r of table.rows||[]){
+  const c=r.c||[],owner=cellText(c[col.owner]);
+  if(!owner||owner.includes("所有人"))continue;
+  out.push({owner,years:parseAmount(c[col.years]),last:parseDate(c[col.last]),
+   principal:parseAmount(c[col.principal]),interest:parseAmount(c[col.interest]),
+   total:parseAmount(c[col.total])});
+ }
+ return out;
+}
+
+/* ---- render ---- */
+function maturityBadge(r){
+ const d=daysTo(r.maturity);
+ if(!r.maturity)return"";
+ if(d<0)return`<span class="badge grey">已到期 ${-d} 日</span>`;
+ if(d<=30)return`<span class="badge red">${d} 日後到期</span>`;
+ if(d<=60)return`<span class="badge amber">${d} 日後到期</span>`;
+ return"";
+}
+function assetHTML(r){
+ return `<div class="asset"><div class="top"><h3>${esc(r.bank||"—")} · ${esc(r.type||"資產")}</h3>
+ <div class="hkd mono">${fmt(r.hkd!=null?r.hkd:r.current)}</div></div>
+ <span class="badge">${esc(r.type||"資產")}</span>${maturityBadge(r)}
+ <div class="meta">賬號 ${maskAcct(r.account)} · ${esc(r.ccy)}<br>
+ 初始 ${fmtPlain(r.initial)} → 當前 ${fmtPlain(r.current)} ${esc(r.ccy)}${r.profit!=null?` · 預計利潤 ${fmt(r.profit)}`:""}<br>
+ 開始 ${dstr(r.start)} · 到期 ${dstr(r.maturity)}</div></div>`;
+}
+function allocHTML(list){
+ const by={};let total=0;
+ for(const r of list){const v=num(r.hkd!=null?r.hkd:r.current);by[r.type||"其他"]=(by[r.type||"其他"]||0)+v;total+=v}
+ if(!total)return"";
+ const cols=["#7a1f33","#c9a227","#2f6f6a","#5b6abf","#b5651d","#6a4c93","#888"];
+ const entries=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ return `<div class="alloc"><div class="bar">${entries.map(([k,v],i)=>
+  `<div style="width:${(v/total*100).toFixed(1)}%;background:${cols[i%cols.length]}"></div>`).join("")}</div>
+  <div class="legend">${entries.map(([k,v],i)=>
+  `<span style="color:${cols[i%cols.length]}">●</span> ${esc(k)} ${(v/total*100).toFixed(0)}%`).join("　")}</div></div>`;
+}
+function render(){
+ const os=owners();
+ $("chips").innerHTML=["全部",...os].map(o=>
+  `<button class="chip ${client===o?"on":""}" onclick="client=this.dataset.o;render()" data-o="${esc(o)}">${esc(o)}</button>`).join("");
+ if(client==="全部")renderAll(os);else renderClient(client);
+}
+function renderAll(os){
+ const t=totalsOf(items);
+ const soon=items.filter(r=>{const d=daysTo(r.maturity);return d>=0&&d<=60})
+  .sort((a,b)=>String(a.maturity).localeCompare(String(b.maturity)));
+ $("view").innerHTML=`
+ <div class="hero"><div class="lbl">全部客戶總資產（大約港幣）</div>
+ <div class="big mono">${fmt(t.hkd)}</div>
+ <div class="row3"><div><span>本金</span><b class="mono">${fmt(t.principal)}</b></div>
+ <div><span>預計利潤</span><b class="mono">${fmt(t.profit)}</b></div>
+ <div><span>資產項目</span><b>${t.count} 項</b></div></div></div>
+ <div class="secTitle">客戶總覽（撳入去出 statement）</div>
+ <div class="grid">${os.map(o=>{
+   const list=items.filter(r=>r.owner===o),tt=totalsOf(list);
+   const sm=summary.find(s=>s.owner===o);
+   return `<button class="card" data-o="${esc(o)}" onclick="client=this.dataset.o;render()">
+   <span class="name">${esc(o)}</span><b class="mono">${fmt(sm&&sm.total!=null?sm.total:tt.hkd)}</b>
+   <span>本金 ${fmt(sm&&sm.principal!=null?sm.principal:tt.principal)}<br>
+   ${sm&&sm.interest!=null?"總利息 "+fmt(sm.interest)+"<br>":"預計利潤 "+fmt(tt.profit)+"<br>"}
+   ${tt.count} 項資產 · 最後到期 ${dstr(sm&&sm.last?sm.last:tt.lastMaturity)}</span></button>`}).join("")}</div>
+ ${soon.length?`<div class="secTitle">60 日內到期</div><div class="stmt">${soon.map(r=>
+   `<div class="asset"><div class="top"><h3>${esc(r.owner)} · ${esc(r.bank)} ${esc(r.type)}</h3>
+   <div class="hkd mono">${fmt(r.hkd!=null?r.hkd:r.current)}</div></div>${maturityBadge(r)}
+   <div class="meta">到期 ${dstr(r.maturity)} · 賬號 ${maskAcct(r.account)}</div></div>`).join("")}</div>`:""}`;
+}
+function renderClient(o){
+ const list=items.filter(r=>r.owner===o).slice()
+  .sort((a,b)=>String(a.maturity||"9999").localeCompare(String(b.maturity||"9999")));
+ const t=totalsOf(list),sm=summary.find(s=>s.owner===o);
+ $("view").innerHTML=`
+ <div class="stmt" id="stmtCard">
+  <div class="head"><div><div class="client">${esc(o)}</div>
+  <div class="sub">資產結單 Statement</div></div>
+  <div class="date">結單日期<br><input type="date" id="stmtDateInput" value="${stmtDate}"
+   onchange="stmtDate=this.value"></div></div>
+  <div class="totals">
+   <div><span>總資產（大約港幣）</span><b class="mono">${fmt(sm&&sm.total!=null?sm.total:t.hkd)}</b></div>
+   <div><span>本金</span><b class="mono">${fmt(sm&&sm.principal!=null?sm.principal:t.principal)}</b></div>
+   <div><span>${sm&&sm.interest!=null?"總利息":"預計利潤"}</span><b class="mono">${fmt(sm&&sm.interest!=null?sm.interest:t.profit)}</b></div>
+  </div>
+  ${allocHTML(list)}
+  ${list.length?list.map(assetHTML).join(""):'<div class="empty">呢位客戶未有資產紀錄</div>'}
+  <button class="exportBtn" onclick="exportPNG()">📷 儲存 statement 為圖片（WhatsApp 用）</button>
+  <div class="note">圖片入面賬號只顯示尾 4 位；匯出圖片會顯示金額（唔受隱藏金額影響），傳送前請確認收件人。</div>
+ </div>`;
+}
+
+/* ---- PNG export: manual canvas drawing, no external library ---- */
+function exportPNG(){
+ const o=client;if(o==="全部"){toast("請先揀一位客戶");return}
+ const list=items.filter(r=>r.owner===o).slice()
+  .sort((a,b)=>String(a.maturity||"9999").localeCompare(String(b.maturity||"9999")));
+ const t=totalsOf(list),sm=summary.find(s=>s.owner===o);
+ const W=1080,pad=64,rowH=168;
+ const H=430+list.length*rowH+120;
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const x=cv.getContext("2d");
+ const F=(w,s)=>`${w} ${s}px -apple-system,"PingFang HK","Microsoft JhengHei",sans-serif`;
+ const money2=v=>"HK$"+num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const plain=v=>num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
+ x.fillStyle="#fffaf8";x.fillRect(0,0,W,H);
+ const grad=x.createLinearGradient(0,0,W,300);
+ grad.addColorStop(0,"#4a0e1b");grad.addColorStop(1,"#93354c");
+ x.fillStyle=grad;x.fillRect(0,0,W,300);
+ x.fillStyle="#e8c87a";x.fillRect(0,300,W,6);
+ x.fillStyle="#ffffff";x.font=F(800,54);x.textAlign="left";
+ x.fillText(o,pad,105);
+ x.font=F(400,30);x.globalAlpha=.88;
+ x.fillText("資產結單 Statement",pad,155);
+ x.textAlign="right";x.fillText("結單日期 "+stmtDate,W-pad,105);
+ x.globalAlpha=1;x.textAlign="left";
+ x.font=F(400,28);x.globalAlpha=.85;x.fillText("總資產（大約港幣）",pad,215);x.globalAlpha=1;
+ x.font=F(800,62);x.fillText(money2(sm&&sm.total!=null?sm.total:t.hkd),pad,278);
+ let y=385;
+ x.fillStyle="#5b1220";x.font=F(700,32);
+ x.fillText("本金 "+money2(sm&&sm.principal!=null?sm.principal:t.principal),pad,y);
+ x.textAlign="right";
+ x.fillText((sm&&sm.interest!=null?"總利息 ":"預計利潤 ")+money2(sm&&sm.interest!=null?sm.interest:t.profit),W-pad,y);
+ x.textAlign="left";y+=34;
+ x.strokeStyle="#ecd3d9";x.lineWidth=2;
+ x.beginPath();x.moveTo(pad,y);x.lineTo(W-pad,y);x.stroke();
+ for(const r of list){
+  y+=58;
+  x.fillStyle="#2b1a1e";x.font=F(700,36);
+  x.fillText((r.bank||"—")+" · "+(r.type||"資產"),pad,y);
+  x.fillStyle="#7a1f33";x.textAlign="right";
+  x.fillText(money2(r.hkd!=null?r.hkd:r.current),W-pad,y);
+  x.textAlign="left";y+=46;
+  x.fillStyle="#6b565c";x.font=F(400,29);
+  x.fillText("賬號 "+maskAcct(r.account)+" · "+(r.ccy||"HKD")+"  初始 "+plain(r.initial)+" → 當前 "+plain(r.current),pad,y);
+  y+=42;
+  const d=daysTo(r.maturity);
+  const soonTxt=r.maturity?(d<0?"（已到期）":d<=60?"（"+d+" 日後到期）":""):"";
+  x.fillText("開始 "+dstr(r.start)+" · 到期 "+dstr(r.maturity)+soonTxt+
+   (r.profit!=null?" · 預計利潤 "+money2(r.profit):""),pad,y);
+  y+=22;x.strokeStyle="#f3e4e7";x.beginPath();x.moveTo(pad,y);x.lineTo(W-pad,y);x.stroke();
+ }
+ y+=58;x.fillStyle="#a08a8f";x.font=F(400,25);x.textAlign="center";
+ x.fillText("FamilyRM · 金額為大約港幣，僅供參考",W/2,y);
+ cv.toBlob(async blob=>{
+  if(!blob){toast("出圖失敗，請再試");return}
+  const file=new File([blob],"statement-"+o+"-"+stmtDate+".png",{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:o+" 資產結單"});return}catch(e){if(e.name==="AbortError")return}
+  }
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("圖片已儲存，可以 WhatsApp 傳送");
+ },"image/png");
+}
+if(localStorage.getItem("frm_sheet_id"))loadSheet();else loadDemo();
+setInterval(()=>{if(!demo&&localStorage.getItem("frm_sheet_id"))loadSheet(true)},60000);
+</script></body></html>

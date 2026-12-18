@@ -2,59 +2,114 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FamilyRM · 家庭資產</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
-<meta name="theme-color" content="#5b1220"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b7f8c"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FamilyRM">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:#f7f2f0;color:#2b1a1e}
-.wrap{max-width:780px;margin:auto;padding:16px 14px 64px}
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-h1{font-size:27px;margin:6px 0 2px;color:#5b1220;letter-spacing:.5px}.sub{color:#8a7378;font-size:13px;line-height:1.5}
-button{border:0;border-radius:999px;padding:9px 14px;background:#fff;color:#7a1f33;font-weight:600;box-shadow:0 1px 4px #0001;cursor:pointer;font-size:14px}
-.hbtns{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
-.hero{background:linear-gradient(135deg,#4a0e1b,#7a1f33 60%,#93354c);color:#fff;border-radius:24px;padding:22px;margin:14px 0;box-shadow:0 8px 24px #5b122033}
-.hero .lbl{opacity:.85;font-size:14px}.hero .big{font-size:38px;font-weight:800;margin:4px 0}
-.hero .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
-.hero .row3 div{background:#ffffff1f;border-radius:14px;padding:10px}.hero .row3 span{font-size:12px;opacity:.85;display:block}
-.hero .row3 b{font-size:17px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:#cfdde0;color:#1d2b30;font-size:13px;padding-bottom:34px}
+/* ===== core-banking terminal chrome ===== */
+.topbar{background:linear-gradient(180deg,#1199a8,#0b7f8c 55%,#096b78);color:#fff;display:flex;align-items:stretch;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.topbar::-webkit-scrollbar{display:none}
+.topbar .logo{display:flex;align-items:center;padding:6px 10px;font-weight:800;font-style:italic;font-size:15px;white-space:nowrap;border-right:1px solid #ffffff33}
+.topbar button{background:none;border:0;border-right:1px solid #ffffff2e;color:#fff;font:700 13px Tahoma,Arial,sans-serif;padding:10px 14px;white-space:nowrap;cursor:pointer}
+.topbar button:active,.topbar button.on{background:#075e6a}
+.subbar{background:#0a6d7a;color:#dff4f6;display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:12px;flex-wrap:wrap}
+.subbar .trx{background:#fff;color:#333;border:1px solid #7fa8ae;padding:3px 8px;min-width:150px;display:inline-block}
+.subbar b{color:#fff}.subbar .sp{flex:1}
+.titlebar{background:#f4f7f7;border-bottom:1px solid #9fb6ba;display:flex;align-items:center;gap:8px;padding:7px 10px;flex-wrap:wrap}
+.titlebar .star{color:#e8b400;font-size:16px}
+.titlebar .ttl{font-size:16px;color:#24333a}
+.titlebar .sp{flex:1}
+.tbtn{background:#eef4f5;border:1px solid #8fb0b7;color:#0a5a66;font:700 12px Tahoma,Arial,sans-serif;padding:5px 12px;cursor:pointer;border-radius:2px}
+.tbtn:active{background:#d7e8ea}
+.wrap{max-width:980px;margin:0 auto;padding:10px 10px 40px}
+.panel{background:#fbfcfc;border:1px solid #9fb6ba;box-shadow:1px 1px 0 #0002;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:17px;margin:0;color:#123a42;font-weight:700}
+.sub{color:#4c6268;font-size:12px;line-height:1.5}
+button{border:1px solid #7fa0a8;border-radius:2px;padding:7px 14px;background:#eef4f5;color:#123a42;font:700 13px Tahoma,Arial,sans-serif;cursor:pointer}
+.hbtns{display:flex;gap:6px;flex-wrap:wrap}
+.hbtns button,.exportBtn{background:#0b4f8a;border-color:#083a66;color:#fff}
+.hbtns button:active,.exportBtn:active{background:#083a66}
+/* summary = form fields */
+.hero{background:#fbfcfc;border:1px solid #9fb6ba;padding:12px;margin:10px 0}
+.hero .lbl{color:#33565e;font-size:12px;text-align:right}
+.hero .big{font-size:26px;font-weight:700;color:#0b4f8a;background:#e8eff4;border:1px solid #b9c9d1;padding:5px 10px;margin:3px 0 8px;text-align:right}
+.hero .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.hero .row3 div{background:#eef3f6;border:1px solid #c3d2d8;padding:6px 9px}
+.hero .row3 span{font-size:11px;color:#4c6268;display:block}
+.hero .row3 b{font-size:15px;color:#123a42}
 .mono{font-variant-numeric:tabular-nums;font-feature-settings:"liga" 0,"calt" 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card{background:#fff;border-radius:18px;padding:15px;box-shadow:0 1px 5px #0001;text-align:left;width:100%}
-.card b{font-size:21px;display:block;color:#5b1220}.card span{color:#8a7378;font-size:13px}
-.card .name{font-size:18px;font-weight:800;color:#2b1a1e}
-.setup{background:#fdf2f4;border:1px solid #f3cdd6;border-radius:18px;padding:16px;margin:14px 0;line-height:1.65;font-size:14px}
-.setup h2{margin:0 0 6px;font-size:18px;color:#5b1220}.setup .row{margin-top:10px}
-.demoBanner{background:#fbe3e9;color:#7a1f33;border-radius:12px;padding:9px 13px;font-size:13px;font-weight:700;margin:10px 0}
-.chips{display:flex;gap:8px;overflow:auto;padding:14px 0 8px;-webkit-overflow-scrolling:touch}
-.chip{white-space:nowrap}.chip.on{background:#7a1f33;color:#fff}
-input{width:100%;padding:11px;border:1px solid #e8d8dc;border-radius:12px;font-size:16px;background:#fff;min-width:0;max-width:100%}
-input[type=date]{width:auto}
+/* client cards = dense table rows */
+.grid{display:block;border:1px solid #9fb6ba;background:#fff}
+.card{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #d5e0e3;padding:9px 12px;border-radius:0}
+.card:nth-child(even){background:#eef4f6}
+.card:active{background:#dcebf0}
+.card .name{font-size:14px;font-weight:700;color:#0a5a66;grid-row:span 2}
+.card b{font-size:16px;color:#0b4f8a}
+.card span{color:#4c6268;font-size:12px;line-height:1.6}
+.setup{background:#fffbe8;border:1px solid #c9b458;padding:12px;margin:10px 0;line-height:1.65;font-size:13px}
+.setup h2{margin:0 0 6px;font-size:15px;color:#123a42}.setup .row{margin-top:10px}
+.demoBanner{background:#fff3cd;border:1px solid #c9b458;color:#6b5510;padding:7px 10px;font-size:12px;font-weight:700;margin:10px 0}
+/* customer selector = Base/Detail tabs */
+.custRow{display:flex;align-items:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+.custRow .clbl{font-size:12px;color:#33565e;padding-bottom:7px}
+.chips{display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex:1;border-bottom:2px solid #1c6fb8;padding-bottom:0}
+.chip{white-space:nowrap;background:#dbe7ea;border:1px solid #9fb6ba;border-bottom:0;border-radius:4px 4px 0 0;color:#33565e;padding:7px 16px}
+.chip.on{background:#1c6fb8;color:#fff;border-color:#1c6fb8}
+input{width:100%;padding:7px 9px;border:1px solid #8fb0b7;border-radius:2px;font-size:15px;background:#eef3f6;min-width:0;max-width:100%}
+input[type=date]{width:auto;background:#f6e8ee}
 .row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}
-.row button{flex:0 0 auto;background:#7a1f33;color:#fff}
-.stmt{background:#fff;border-radius:22px;padding:20px;box-shadow:0 2px 10px #0001;margin:12px 0}
-.stmt .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2px solid #f3d9df;padding-bottom:12px}
-.stmt .client{font-size:24px;font-weight:800;color:#5b1220}
-.stmt .date{color:#8a7378;font-size:13px;text-align:right}
-.totals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
-.totals div{background:#faf3f4;border-radius:14px;padding:11px}.totals span{font-size:12px;color:#8a7378;display:block}
-.totals b{font-size:17px;color:#5b1220}
-.alloc{margin:6px 0 12px}.alloc .bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#f1e2e5}
-.alloc .legend{font-size:12px;color:#6b565c;margin-top:6px;line-height:1.7}
-.asset{border-top:1px solid #f3e4e7;padding:13px 0}
+.row button{flex:0 0 auto;background:#0b4f8a;border-color:#083a66;color:#fff}
+.stmt{background:#fff;border:1px solid #9fb6ba;padding:14px;margin:0}
+.stmt .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2px solid #0b7f8c;padding-bottom:10px}
+.stmt .client{font-size:20px;font-weight:700;color:#123a42}
+.stmt .date{color:#4c6268;font-size:12px;text-align:right}
+.totals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.totals div{background:#eef3f6;border:1px solid #c3d2d8;padding:8px 10px}
+.totals span{font-size:11px;color:#4c6268;display:block}
+.totals b{font-size:16px;color:#0b4f8a}
+.alloc{margin:6px 0 12px}.alloc .bar{display:flex;height:10px;overflow:hidden;background:#dbe7ea;border:1px solid #9fb6ba}
+.alloc .legend{font-size:12px;color:#4c6268;margin-top:6px;line-height:1.7}
+.asset{border-top:1px solid #d5e0e3;padding:9px 4px}
+.asset:nth-child(even){background:#f4f8f9}
 .asset .top{display:flex;justify-content:space-between;gap:10px}
-.asset h3{margin:0;font-size:17px}.asset .hkd{font-weight:800;color:#7a1f33;font-size:17px;white-space:nowrap}
-.meta{color:#6b565c;font-size:13.5px;line-height:1.7;margin-top:3px}
-.badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#fbe3e9;color:#7a1f33;font-size:12px;font-weight:700;margin-right:5px}
-.badge.red{background:#fee2e2;color:#991b1b}.badge.amber{background:#fef3c7;color:#92400e}.badge.grey{background:#e7e5e4;color:#57534e}.badge.green{background:#dcfce7;color:#166534}
-.exportBtn{width:100%;background:linear-gradient(135deg,#5b1220,#93354c);color:#fff;padding:15px;font-size:16px;border-radius:16px;margin-top:14px}
-.note{font-size:12px;color:#a08a8f;text-align:center;margin-top:8px;line-height:1.6}
-.secTitle{font-size:17px;font-weight:800;color:#5b1220;margin:18px 2px 8px}
-#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#2b1a1e;color:#fff;padding:10px 16px;border-radius:999px;display:none;z-index:9;max-width:92vw;text-align:center}
-.empty{text-align:center;color:#b09aa0;padding:34px}
-@media(max-width:430px){.hero .big{font-size:32px}.totals b{font-size:15px}.hero .row3 b{font-size:15px}}
-</style></head><body><div class="wrap">
+.asset h3{margin:0;font-size:14px;color:#123a42}
+.asset .hkd{font-weight:700;color:#0b4f8a;font-size:15px;white-space:nowrap}
+.meta{color:#4c6268;font-size:12.5px;line-height:1.65;margin-top:2px}
+.badge{display:inline-block;padding:1px 7px;border:1px solid #8fb0b7;background:#e3f0f2;color:#0a5a66;font-size:11px;font-weight:700;margin-right:5px}
+.badge.red{background:#fee2e2;border-color:#d99;color:#991b1b}
+.badge.amber{background:#fef3c7;border-color:#d9b45b;color:#92400e}
+.badge.grey{background:#e7e5e4;border-color:#bbb;color:#57534e}
+.badge.green{background:#dcfce7;border-color:#8c8;color:#166534}
+.exportBtn{width:100%;padding:12px;font-size:15px;margin-top:14px}
+.note{font-size:11.5px;color:#7b9298;text-align:center;margin-top:8px;line-height:1.6}
+.secTitle{font-size:14px;font-weight:700;color:#fff;background:#0b7f8c;padding:6px 10px;margin:14px 0 0}
+.secTitle+.grid,.secTitle+.stmt{margin-top:0}
+#toast{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);background:#123a42;color:#fff;padding:9px 16px;display:none;z-index:9;max-width:92vw;text-align:center;border:1px solid #0b7f8c}
+.empty{text-align:center;color:#7b9298;padding:28px}
+.statusbar{position:fixed;left:0;right:0;bottom:0;background:#1a1a1a;color:#fff;font-size:11.5px;display:flex;gap:10px;align-items:center;padding:6px 10px;z-index:8;white-space:nowrap;overflow:hidden}
+.statusbar .etc{border:1px solid #888;padding:0 5px}
+.statusbar .ok{background:#0b7f8c;padding:1px 8px;font-weight:700}
+.statusbar .sp{flex:1}
+@media(max-width:430px){.hero .big{font-size:22px}.totals b{font-size:13.5px}.hero .row3 b{font-size:13.5px}.card{grid-template-columns:88px 1fr}.topbar button{padding:9px 10px}}
+</style></head><body>
+<nav class="topbar"><span class="logo">FamilyRM</span>
+<button class="on" onclick="menuGo('all')">客戶總覽</button>
+<button onclick="menuGo('detail')">資產明細</button>
+<button onclick="menuGo('maturity')">到期提示</button>
+<button onclick="menuGo('stmt')">Statement</button>
+<button onclick="changeSheet()">Common</button></nav>
+<div class="subbar"><b>TRX ID</b><span class="trx">8888 · Family Asset</span>
+<span class="sp"></span><span>BIZ Date: <b id="bizDate"></b></span><span>OP: RM</span></div>
+<div class="titlebar"><span class="star">★</span><span class="ttl">[8888] 家庭資產管理 Family Asset Management</span>
+<span class="sp"></span><button class="tbtn" onclick="refresh()">Entry</button>
+<button class="tbtn" onclick="changeSheet()">Connection</button>
+<button class="tbtn" onclick="toast('揀客戶 → 睇 statement → 儲存圖片 WhatsApp 傳送')">Help</button></div>
+<div class="wrap"><div class="panel">
 <header><div><h1>FamilyRM</h1><div class="sub" id="mode">載入緊…</div></div>
 <div class="hbtns"><button id="hideBtn" onclick="toggleHide()">隱藏金額</button>
-<button onclick="refresh()">↻ 更新</button></div></header>
+<button onclick="refresh()">↻ 更新 Execute</button></div></header>
 
 <div class="setup" id="setupCard" hidden>
 <h2>連接你張 Google Sheet</h2>
@@ -67,10 +122,11 @@ input[type=date]{width:auto}
 </div>
 <div class="demoBanner" id="demoBanner" hidden>示範資料（假數字）· 未連接 Google Sheet</div>
 
-<div class="chips" id="chips"></div>
+<div class="custRow"><span class="clbl">Customer 客戶</span><div class="chips" id="chips"></div></div>
 <div id="view"></div>
-<div style="text-align:center;margin-top:20px"><button onclick="changeSheet()">換一張 Sheet</button></div>
-</div>
+<div style="text-align:right;margin-top:16px"><button onclick="changeSheet()">換一張 Sheet</button></div>
+</div></div>
+<div class="statusbar"><span class="etc">ETC</span><span class="ok">Ready</span><span>系統就緒，請揀客戶查看資產。</span><span class="sp"></span><span id="statusDate"></span></div>
 <div id="toast"></div>
 <script>
 /* 示範資料：全部假數字，唔係真資產 */
@@ -257,7 +313,7 @@ function allocHTML(list){
  const by={};let total=0;
  for(const r of list){const v=num(r.hkd!=null?r.hkd:r.current);by[r.type||"其他"]=(by[r.type||"其他"]||0)+v;total+=v}
  if(!total)return"";
- const cols=["#7a1f33","#c9a227","#2f6f6a","#5b6abf","#b5651d","#6a4c93","#888"];
+ const cols=["#0b7f8c","#1c6fb8","#0b4f8a","#c9a227","#5b8c5a","#8a6d3b","#888"];
  const entries=Object.entries(by).sort((a,b)=>b[1]-a[1]);
  return `<div class="alloc"><div class="bar">${entries.map(([k,v],i)=>
   `<div style="width:${(v/total*100).toFixed(1)}%;background:${cols[i%cols.length]}"></div>`).join("")}</div>
@@ -329,11 +385,11 @@ function exportPNG(){
  const F=(w,s)=>`${w} ${s}px -apple-system,"PingFang HK","Microsoft JhengHei",sans-serif`;
  const money2=v=>"HK$"+num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
  const plain=v=>num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
- x.fillStyle="#fffaf8";x.fillRect(0,0,W,H);
+ x.fillStyle="#ffffff";x.fillRect(0,0,W,H);
  const grad=x.createLinearGradient(0,0,W,300);
- grad.addColorStop(0,"#4a0e1b");grad.addColorStop(1,"#93354c");
+ grad.addColorStop(0,"#0a6d7a");grad.addColorStop(1,"#1199a8");
  x.fillStyle=grad;x.fillRect(0,0,W,300);
- x.fillStyle="#e8c87a";x.fillRect(0,300,W,6);
+ x.fillStyle="#0b4f8a";x.fillRect(0,300,W,6);
  x.fillStyle="#ffffff";x.font=F(800,54);x.textAlign="left";
  x.fillText(o,pad,105);
  x.font=F(400,30);x.globalAlpha=.88;
@@ -343,30 +399,30 @@ function exportPNG(){
  x.font=F(400,28);x.globalAlpha=.85;x.fillText("總資產（大約港幣）",pad,215);x.globalAlpha=1;
  x.font=F(800,62);x.fillText(money2(sm&&sm.total!=null?sm.total:t.hkd),pad,278);
  let y=385;
- x.fillStyle="#5b1220";x.font=F(700,32);
+ x.fillStyle="#123a42";x.font=F(700,32);
  x.fillText("本金 "+money2(sm&&sm.principal!=null?sm.principal:t.principal),pad,y);
  x.textAlign="right";
  x.fillText((sm&&sm.interest!=null?"總利息 ":"預計利潤 ")+money2(sm&&sm.interest!=null?sm.interest:t.profit),W-pad,y);
  x.textAlign="left";y+=34;
- x.strokeStyle="#ecd3d9";x.lineWidth=2;
+ x.strokeStyle="#9fb6ba";x.lineWidth=2;
  x.beginPath();x.moveTo(pad,y);x.lineTo(W-pad,y);x.stroke();
  for(const r of list){
   y+=58;
-  x.fillStyle="#2b1a1e";x.font=F(700,36);
+  x.fillStyle="#123a42";x.font=F(700,36);
   x.fillText((r.bank||"—")+" · "+(r.type||"資產"),pad,y);
-  x.fillStyle="#7a1f33";x.textAlign="right";
+  x.fillStyle="#0b4f8a";x.textAlign="right";
   x.fillText(money2(r.hkd!=null?r.hkd:r.current),W-pad,y);
   x.textAlign="left";y+=46;
-  x.fillStyle="#6b565c";x.font=F(400,29);
+  x.fillStyle="#4c6268";x.font=F(400,29);
   x.fillText("賬號 "+maskAcct(r.account)+" · "+(r.ccy||"HKD")+"  初始 "+plain(r.initial)+" → 當前 "+plain(r.current),pad,y);
   y+=42;
   const d=daysTo(r.maturity);
   const soonTxt=r.maturity?(d<0?"（已到期）":d<=60?"（"+d+" 日後到期）":""):"";
   x.fillText("開始 "+dstr(r.start)+" · 到期 "+dstr(r.maturity)+soonTxt+
    (r.profit!=null?" · 預計利潤 "+money2(r.profit):""),pad,y);
-  y+=22;x.strokeStyle="#f3e4e7";x.beginPath();x.moveTo(pad,y);x.lineTo(W-pad,y);x.stroke();
+  y+=22;x.strokeStyle="#d5e0e3";x.beginPath();x.moveTo(pad,y);x.lineTo(W-pad,y);x.stroke();
  }
- y+=58;x.fillStyle="#a08a8f";x.font=F(400,25);x.textAlign="center";
+ y+=58;x.fillStyle="#7b9298";x.font=F(400,25);x.textAlign="center";
  x.fillText("FamilyRM · 金額為大約港幣，僅供參考",W/2,y);
  cv.toBlob(async blob=>{
   if(!blob){toast("出圖失敗，請再試");return}
@@ -380,6 +436,21 @@ function exportPNG(){
   toast("圖片已儲存，可以 WhatsApp 傳送");
  },"image/png");
 }
+
+function menuGo(k){
+ document.querySelectorAll(".topbar button").forEach(b=>b.classList.remove("on"));
+ if(event&&event.currentTarget)event.currentTarget.classList.add("on");
+ if(k==="all"){client="全部";render();window.scrollTo({top:0,behavior:"smooth"})}
+ else if(k==="maturity"){client="全部";render();
+  const el=[...document.querySelectorAll(".secTitle")].find(e=>e.textContent.includes("到期"));
+  if(el)el.scrollIntoView({behavior:"smooth"});else toast("60 日內冇資產到期")}
+ else if(k==="stmt"){if(client==="全部")toast("請先喺下面揀一位客戶");
+  else document.getElementById("stmtCard")?.scrollIntoView({behavior:"smooth"})}
+ else document.getElementById("view")?.scrollIntoView({behavior:"smooth"});
+}
+(function(){const d=new Date(),p=n=>String(n).padStart(2,"0");
+ const t=p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear();
+ $("bizDate").textContent=t;$("statusDate").textContent="BIZ Date: "+t;})();
 if(localStorage.getItem("frm_sheet_id"))loadSheet();else loadDemo();
 setInterval(()=>{if(!demo&&localStorage.getItem("frm_sheet_id"))loadSheet(true)},60000);
 </script></body></html>

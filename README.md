@@ -1,6 +1,6 @@
 # FamilyRM · 家庭資產 RM 平台
 
-屋企人資產管理查看平台，只供查看，唔會改 Google Sheet 資料。
+屋企人資產管理查看平台，只供查看，唔會改 Google Sheet 資料。介面扮銀行核心系統 terminal（teal 頂欄、TRX ID / BIZ Date、藍色分頁、深藍執行掣、底部狀態列）。
 
 ## 用法
 1. Google Sheet 設定 Share → Anyone with the link → Viewer

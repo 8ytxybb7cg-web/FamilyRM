@@ -94,10 +94,12 @@ input[type=date]{width:auto;background:#f6e8ee}
 .secTitle+.grid,.secTitle+.stmt{margin-top:0}
 #toast{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);background:#123a42;color:#fff;padding:9px 16px;display:none;z-index:9;max-width:92vw;text-align:center;border:1px solid #0b7f8c}
 .empty{text-align:center;color:#7b9298;padding:28px}
-.statusbar{position:fixed;left:0;right:0;bottom:0;background:#1a1a1a;color:#fff;font-size:11.5px;display:flex;gap:10px;align-items:center;padding:6px 10px;z-index:8;white-space:nowrap;overflow:hidden}
-.statusbar .etc{border:1px solid #888;padding:0 5px}
-.statusbar .ok{background:#0b7f8c;padding:1px 8px;font-weight:700}
-.statusbar .sp{flex:1}
+.statusbar{position:fixed;left:0;right:0;bottom:0;background:#1a1a1a;color:#fff;font-size:11.5px;display:flex;gap:8px;align-items:center;padding:6px 8px;z-index:8;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+.statusbar .etc{border:1px solid #888;padding:0 5px;flex:none}
+.statusbar .ok{background:#0b7f8c;padding:1px 8px;font-weight:700;flex:none}
+.statusbar .msg{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:1}
+.statusbar #statusDate{flex:none}
+@media(max-width:480px){.statusbar{font-size:10.5px;gap:6px;padding:6px 6px}.statusbar .ok{padding:1px 5px}}
 
 /* ===== bank statement (Chinese, form/table) ===== */
 .stmtDoc{border:1px solid #9fb6ba;background:#fff}
@@ -175,7 +177,7 @@ input[type=date]{width:auto;background:#f6e8ee}
 <div id="view"></div>
 <div style="text-align:right;margin-top:16px"><button onclick="changeSheet()">換一張 Sheet</button></div>
 </div></div>
-<div class="statusbar"><span class="etc">ETC</span><span class="ok">Ready</span><span>系統就緒，請揀客戶查看資產。</span><span class="sp"></span><span id="statusDate"></span></div>
+<div class="statusbar"><span class="etc">ETC</span><span class="ok">Ready</span><span class="msg">系統就緒，請揀客戶查看資產。</span><span id="statusDate"></span></div>
 <div id="toast"></div>
 <script>
 /* 示範資料：全部假數字，唔係真資產 */

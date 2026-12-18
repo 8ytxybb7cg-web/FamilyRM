@@ -151,8 +151,8 @@ input[type=date]{width:auto;background:#f6e8ee}
 <div class="fxBar"><b>最新匯率</b><span>1 美元 = HK$</span>
 <input id="fxInput" inputmode="decimal" placeholder="例如 7.8349">
 <button onclick="saveFx()">儲存匯率</button>
-<button onclick="tryFetchFx()">自動抓取</button>
-<button onclick="clearFx()">清除</button>
+<button onclick="tryFetchFx()">更新匯率</button>
+<button onclick="clearFx()">清除手動</button>
 <a href="https://global.1qbank.com/lounge/hongkong/ko/rate/index.html" target="_blank" rel="noopener">開啟匯率頁</a>
 <span class="fxNote" id="fxNote"></span></div>
 <div class="custRow"><label class="clbl" for="clientSelect">客戶</label><select class="custSelect" id="clientSelect" onchange="client=this.value;render()"></select></div>
@@ -171,11 +171,13 @@ const SEED=[
  {owner:"示範客戶乙",start:"2026-02-20",maturity:"2027-02-20",bank:"示範銀行",type:"貨幣基金",account:"444455556666",ccy:"CNY",initial:100000,current:102800,hkd:111024,profit:3024,principal:108000}
 ];
 let items=[],summary=[],client="全部",hide=false,demo=true,stmtDate=new Date().toISOString().slice(0,10);
-let fx=null;try{fx=JSON.parse(localStorage.getItem("frm_fx_usdhkd")||"null")}catch(e){}
-const fxRate=()=>fx&&fx.rate>0?fx.rate:null;
+let fxManual=null;try{fxManual=JSON.parse(localStorage.getItem("frm_fx_usdhkd")||"null")}catch(e){}
+let fxAuto=null;
+const fx=()=>fxManual||fxAuto;
+const fxRate=()=>{const f=fx();return f&&f.rate>0?f.rate:null};
 const hkdOf=r=>(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.current!=null)?num(r.current)*fxRate():(r.hkd!=null?r.hkd:r.current);
 const profitOf=r=>(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.principal!=null)?hkdOf(r)-num(r.principal):r.profit;
-const fxLabel=()=>fxRate()?("匯率：1 美元 = HK$"+fxRate().toFixed(6).replace(/0+$/,"").replace(/\.$/,"")+"（基本匯率"+(fx.at?"，"+fx.at+" 輸入":"")+"）"):"";
+const fxLabel=()=>{const f=fx();return fxRate()?("匯率：1 美元 = HK$"+fxRate().toFixed(6).replace(/0+$/,"").replace(/\.$/,"")+"（基本匯率"+(f.at?"，"+(f.source==="auto"?"報價 ":"手動輸入 ")+f.at:"")+"）"):""};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>Number(v||0);
@@ -523,27 +525,29 @@ function exportPNG(){
 function fxUI(){
  const inp=$("fxInput");if(inp&&document.activeElement!==inp)inp.value=fxRate()?fxRate():"";
  $("fxNote").textContent=fxRate()?fxLabel()+"；美元資產已按此匯率重計大約港幣，總數由重計後資產加總。"
-  :"未入匯率：大約港幣照用 Google Sheet 數字。銀行匯率頁唔容許其他網站自動讀取，請開啟匯率頁照 Basic rate 輸入，入一次會記住。";
+  :"匯率自動更新中…未有匯率時大約港幣照用 Google Sheet 數字。亦可手動輸入基本匯率覆蓋自動匯率，清除手動即回復自動。";
 }
 function saveFx(){
  const v=parseFloat($("fxInput").value);
  if(!(v>5&&v<10)){toast("匯率唔正確，請入例如 7.8349");return}
- fx={rate:v,at:new Date().toISOString().slice(0,10)};
- localStorage.setItem("frm_fx_usdhkd",JSON.stringify(fx));fxUI();render();toast("匯率已儲存，美元資產已重計");
+ fxManual={rate:v,at:new Date().toISOString().slice(0,10),source:"manual"};
+ localStorage.setItem("frm_fx_usdhkd",JSON.stringify(fxManual));fxUI();render();toast("手動匯率已儲存，美元資產已重計");
 }
-function clearFx(){fx=null;localStorage.removeItem("frm_fx_usdhkd");fxUI();render();toast("已清除匯率，改用 Sheet 大約港幣")}
-async function tryFetchFx(){
- toast("嘗試抓取最新匯率…");
+function clearFx(){fxManual=null;localStorage.removeItem("frm_fx_usdhkd");fxUI();render();toast(fxAuto?"已清除手動匯率，回復自動匯率":"已清除手動匯率，改用 Sheet 大約港幣")}
+async function fetchRateJson(showToast){
  try{
-  const res=await fetch("https://global.1qbank.com/lg/exchangeRate/detail.json",{method:"POST",
-   headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"brCd=0084&baseCcy="});
-  const data=await res.json();
-  const rec=(data.jres&&data.jres.rec||[]).find(r=>r.ccy==="HKD");
-  if(!rec)throw new Error("no HKD");
-  fx={rate:parseFloat(rec.basicHrt),at:rec.makeIl+" "+rec.gosiTime};
-  localStorage.setItem("frm_fx_usdhkd",JSON.stringify(fx));fxUI();render();toast("已抓取最新基本匯率");
- }catch(e){toast("銀行唔容許自動抓取，請開啟匯率頁照 Basic rate 手動輸入")}
+  const res=await fetch("rate.json?t="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw new Error(res.status);
+  const d=await res.json();
+  const rate=parseFloat(d.rate);
+  if(!(rate>5&&rate<10))throw new Error("bad rate");
+  fxAuto={rate:rate,at:((d.date||"")+" "+(d.time||"")).trim(),source:"auto"};
+  fxUI();render();
+  if(showToast)toast(fxManual?"自動匯率已更新（現用手動匯率）":"已更新最新基本匯率");
+  return true;
+ }catch(e){if(showToast)toast("暫時讀唔到自動匯率，可手動輸入");return false}
 }
+function tryFetchFx(){toast("更新匯率中…");fetchRateJson(true)}
 function menuGo(k){
  document.querySelectorAll(".topbar button").forEach(b=>b.classList.remove("on"));
  if(event&&event.currentTarget)event.currentTarget.classList.add("on");
@@ -559,6 +563,7 @@ function menuGo(k){
  const t=p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear();
  $("bizDate").textContent=t;$("statusDate").textContent="BIZ Date: "+t;fxUI();})();
 window.addEventListener("resize",()=>requestAnimationFrame(fitAll));
+fetchRateJson(false);
 if(localStorage.getItem("frm_sheet_id"))loadSheet();else loadDemo();
 setInterval(()=>{if(!demo&&localStorage.getItem("frm_sheet_id"))loadSheet(true)},60000);
 </script></body></html>

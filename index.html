@@ -505,6 +505,7 @@ function assetHTML(r){
  <th class="r mono fit">${fmt(hkdOf(r))}</th></tr>
  ${row("賬戶號碼",maskAcct(r.account))}
  ${tdFrac(r)!=null?
+  row("貨幣",esc(r.ccy||"HKD"))+
   row("本金",fmt(tdPrincipalHKD(r)))+
   row("現值",fmt(tdValueHKD(r)))+
   row("到期金額",fmt(tdMaturityHKD(r)))+
@@ -614,6 +615,7 @@ function exportPNG(){
   const d=daysTo(r.maturity);
   const soon=r.maturity?(d<0?"（已到期）":d<=60?"（"+d+" 日後到期）":""):"";
   if(tdFrac(r)!=null){
+   rows.push(["貨幣",r.ccy||"HKD"]);
    rows.push(["本金",money20(tdPrincipalHKD(r))]);
    rows.push(["現值",money20(tdValueHKD(r))]);
    rows.push(["到期金額",money20(tdMaturityHKD(r))]);

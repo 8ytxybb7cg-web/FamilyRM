@@ -229,10 +229,10 @@ async function loadSheet(silent){
  const id=localStorage.getItem("frm_sheet_id");if(!id){loadDemo();return}
  if(!silent)$("mode").textContent="讀取緊 Google Sheet…";
  try{
-  let main;
+  let main,tabUsed="工作表1";
   try{main=parseAssets(await fetchTab(id,"工作表1"))}
-  catch(e){main=parseAssets(await fetchTab(id,""))}
-  items=main;
+  catch(e){tabUsed="";main=parseAssets(await fetchTab(id,""))}
+  items=await mergeCsvAccounts(id,tabUsed,main);
   try{summary=parseSummary(await fetchTab(id,"分析表"))}catch(e){summary=[]}
   demo=false;$("demoBanner").hidden=true;$("setupCard").hidden=true;
   if(client!=="全部"&&!owners().includes(client))client="全部";
@@ -278,6 +278,49 @@ function parseAmount(c){
  return isFinite(n)?n:null;
 }
 function colFinder(labels){return(test,fallback)=>{const i=labels.findIndex(test);return i>=0?i:fallback}}
+
+function acctText(c){
+ if(!c)return"";
+ const f=String(c.f??"").trim(),v=c.v;
+ /* prefer formatted text: preserves exact digits, no scientific notation */
+ if(f&&!/e\+/i.test(f))return f.replace(/,/g,"");
+ if(typeof v==="number"&&isFinite(v))return v.toFixed(0);
+ return String(v??"").trim();
+}
+/* gviz JSON drops cells whose type differs from the column type
+   (account column mixes pure numbers and alphanumeric), so re-read
+   that one column as CSV text and merge by row order. */
+function parseCSV(text){
+ const rows=[];let row=[],cur="",q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+  else if(ch==='"')q=true;
+  else if(ch===","){row.push(cur);cur=""}
+  else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cur);cur="";rows.push(row);row=[]}
+  else cur+=ch}
+ if(cur!==""||row.length){row.push(cur);rows.push(row)}
+ return rows;
+}
+async function mergeCsvAccounts(id,sheetName,list){
+ try{
+  const res=await fetch("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(id)+
+   "/gviz/tq?tqx=out:csv&headers=1"+(sheetName?"&sheet="+encodeURIComponent(sheetName):""));
+  if(!res.ok)return list;
+  const rows=parseCSV(await res.text());
+  if(rows.length<2)return list;
+  const head=rows[0].map(h=>String(h||"").trim());
+  let ai=head.findIndex(h=>/賬號|帳號|賬戶|帳戶|戶口|account/i.test(h));if(ai<0)ai=5;
+  let oi=head.findIndex(h=>h.includes("所有人")||h.includes("客戶"));if(oi<0)oi=0;
+  const accts=[];
+  for(const r of rows.slice(1)){
+   const owner=String(r[oi]||"").trim();
+   if(!owner||/總計|合計|total/i.test(owner)||owner.includes("所有人"))continue;
+   accts.push(String(r[ai]||"").trim().replace(/,/g,""));
+  }
+  list.forEach((item,i)=>{if(accts[i])item.account=accts[i]});
+ }catch(e){/* keep JSONP account values */}
+ return list;
+}
 function parseAssets(data){
  const table=data&&data.table;if(!table)throw new Error("No table");
  const labels=(table.cols||[]).map(c=>String(c.label||"").trim());
@@ -288,7 +331,7 @@ function parseAssets(data){
   maturity:find(x=>x.includes("到期"),2),
   bank:find(x=>x.includes("銀行"),3),
   type:find(x=>x.includes("類型")||x.includes("種類"),4),
-  account:find(x=>x.includes("賬號")||x.includes("帳號")||x.includes("戶口"),5),
+  account:find(x=>/賬號|帳號|賬戶|帳戶|戶口|account/i.test(x),5),
   ccy:find(x=>x.includes("貨幣")||x.includes("幣"),6),
   initial:find(x=>x.includes("初始"),7),
   current:find(x=>x.includes("當前")||x.includes("現時")||x.includes("現值"),8),
@@ -303,7 +346,7 @@ function parseAssets(data){
   if(!owner||/總計|合計|total/i.test(owner))continue;
   if(owner.includes("所有人"))continue;
   const acctCell=c[col.account];
-  const account=acctCell?(typeof acctCell.v==="number"?String(Math.trunc(acctCell.v)):cellText(acctCell)):"";
+  const account=acctText(acctCell);
   out.push({owner,start:parseDate(c[col.start]),maturity:parseDate(c[col.maturity]),
    bank:cellText(c[col.bank]),type:cellText(c[col.type]),account,
    ccy:cellText(c[col.ccy])||"HKD",initial:parseAmount(c[col.initial]),

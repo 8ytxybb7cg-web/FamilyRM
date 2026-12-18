@@ -203,35 +203,37 @@ function tdFrac(r){
  if(!isFinite(t0)||!isFinite(t1)||!isFinite(tn)||t1<=t0)return null;
  return Math.min(1,Math.max(0,(tn-t0)/(t1-t0)));
 }
-const tdPrincipalCcy=r=>r.initial!=null?num(r.initial):
- (String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.principal!=null?num(r.principal)/fxRate():num(r.current));
-const tdTotalIntCcy=r=>r.current!=null?num(r.current)-tdPrincipalCcy(r):0;
-const tdAccruedCcy=r=>{const f=tdFrac(r);return f==null?null:tdTotalIntCcy(r)*f};
-const valueCcy=r=>{const a=tdAccruedCcy(r);return a==null?num(r.current):tdPrincipalCcy(r)+a};
+/* 定期本金讀 Sheet L 欄「本金」港幣數（唔係 H 初始金額）；
+   總利息讀 K 欄「預計利潤」港幣數，累計按日期比例。 */
+const tdPrincipalHKD=r=>{
+ if(r.principal!=null&&num(r.principal)>0)return num(r.principal);
+ if(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.initial!=null)return num(r.initial)*fxRate();
+ if(r.hkd!=null&&r.current&&r.initial!=null)return num(r.hkd)*num(r.initial)/num(r.current);
+ return num(r.initial);
+};
+const tdTotalIntHKD=r=>{
+ if(r.profit!=null)return num(r.profit);
+ const mat=(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.current!=null)?num(r.current)*fxRate():(r.hkd!=null?num(r.hkd):num(r.current));
+ return mat-tdPrincipalHKD(r);
+};
+const tdAccruedHKD=r=>{const f=tdFrac(r);return f==null?null:tdTotalIntHKD(r)*f};
+const tdValueHKD=r=>tdPrincipalHKD(r)+num(tdAccruedHKD(r));
+const tdMaturityHKD=r=>tdPrincipalHKD(r)+tdTotalIntHKD(r);
+const tdAccruedCcy=r=>tdAccruedHKD(r); /* non-null marker for TD rows */
+const valueCcy=r=>num(r.current);
 const hkdOf=r=>{
+ if(tdFrac(r)!=null)return tdValueHKD(r);
  const v=valueCcy(r);
  if(String(r.ccy||"").toUpperCase()==="USD"&&fxRate())return v*fxRate();
- if(r.hkd!=null&&r.current)return num(r.hkd)*(v/num(r.current));
  return r.hkd!=null?r.hkd:v;
 };
-const maturityHkdOf=r=>(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.current!=null)?num(r.current)*fxRate():(r.hkd!=null?r.hkd:r.current);
+const maturityHkdOf=r=>tdFrac(r)!=null?tdMaturityHKD(r):
+ ((String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.current!=null)?num(r.current)*fxRate():(r.hkd!=null?r.hkd:r.current));
 const profitOf=r=>{
- const f=tdFrac(r);
- if(f!=null){
-  if(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.principal!=null)return hkdOf(r)-num(r.principal);
-  if(r.profit!=null)return num(r.profit)*f;
-  return hkdOf(r)-num(r.principal);
- }
+ if(tdFrac(r)!=null)return tdAccruedHKD(r);
  return (String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.principal!=null)?hkdOf(r)-num(r.principal):r.profit;
 };
-const maturityProfitOf=r=>{
- if(isTD(r)&&tdFrac(r)!=null){
-  if(String(r.ccy||"").toUpperCase()==="USD"&&fxRate()&&r.principal!=null)return maturityHkdOf(r)-num(r.principal);
-  if(r.profit!=null)return num(r.profit);
-  return maturityHkdOf(r)-num(r.principal);
- }
- return profitOf(r);
-};
+const maturityProfitOf=r=>tdFrac(r)!=null?tdTotalIntHKD(r):profitOf(r);
 const fxLabel=()=>{const f=fx();return fxRate()?("匯率：1 美元 = HK$"+fxRate().toFixed(6).replace(/0+$/,"").replace(/\.$/,"")+"（基本匯率"+(f.at?"，"+(f.source==="auto"?"報價 ":"手動輸入 ")+f.at:"")+"）"):""};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -503,15 +505,15 @@ function assetHTML(r){
  <th class="r mono fit">${fmt(hkdOf(r))}</th></tr>
  ${row("賬戶號碼",maskAcct(r.account))}
  ${row("貨幣",esc(r.ccy||"HKD"))}
- ${row("本金（初始金額）",fmtPlain(r.initial)+" "+esc(r.ccy||"HKD"))}
- ${tdAccruedCcy(r)!=null?row("已累計利息",fmtPlain(tdAccruedCcy(r))+" "+esc(r.ccy||"HKD"))+
-  row("現值（本金＋已累計利息）",fmtPlain(valueCcy(r))+" "+esc(r.ccy||"HKD"))+
-  row("到期金額（本金＋利息）",fmtPlain(r.current)+" "+esc(r.ccy||"HKD")):
-  row("現值（當前金額）",fmtPlain(r.current)+" "+esc(r.ccy||"HKD"))}
- ${row("大約港幣（現值）",fmt(hkdOf(r)))}
- ${tdAccruedCcy(r)!=null&&Math.abs(maturityHkdOf(r)-hkdOf(r))>0.01?row("到期大約港幣",fmt(maturityHkdOf(r))):""}
- ${profitOf(r)!=null?row(tdAccruedCcy(r)!=null?"已累計利息（大約港幣）":"預計利息",fmt(profitOf(r))):""}
- ${tdAccruedCcy(r)!=null&&maturityProfitOf(r)!=null&&Math.abs(maturityProfitOf(r)-profitOf(r))>0.01?row("到期總利息（大約港幣）",fmt(maturityProfitOf(r))):""}
+ ${tdFrac(r)!=null?
+  row("本金",fmt(tdPrincipalHKD(r)))+
+  row("現值",fmt(tdValueHKD(r)))+
+  row("到期金額",fmt(tdMaturityHKD(r)))+
+  row("累計利息",fmt(tdAccruedHKD(r))):
+  row("本金（初始金額）",fmtPlain(r.initial)+" "+esc(r.ccy||"HKD"))+
+  row("現值（當前金額）",fmtPlain(r.current)+" "+esc(r.ccy||"HKD"))+
+  row("大約港幣（現值）",fmt(hkdOf(r)))+
+  (profitOf(r)!=null?row("預計利息",fmt(profitOf(r))):"")}
  ${row("開始日期",dstr(r.start))}
  ${row("到期日",dstr(r.maturity))}
  </table>`;
@@ -556,7 +558,7 @@ function renderAll(os){
    const sm=summary.find(s=>s.owner===o);
    return `<button class="card" data-o="${esc(o)}" onclick="client=this.dataset.o;render()">
    <span class="name">${esc(o)}</span><b class="mono">${fmt(tt.hkd)}</b>
-   <span>本金 ${fmt(sm&&sm.principal!=null?sm.principal:tt.principal)}<br>
+   <span>本金 ${fmt(tt.principal)}<br>
    已累計利息 ${fmt(tt.profit)}<br>
    ${Math.abs(tt.maturityProfit-tt.profit)>0.01?"到期總利息 "+fmt(tt.maturityProfit)+"<br>":""}
    ${tt.count} 項資產 · 最後到期 ${dstr(sm&&sm.last?sm.last:tt.lastMaturity)}</span></button>`}).join("")}</div>
@@ -583,7 +585,7 @@ function renderClient(o){
    </div>
    <table class="sumTable">
     ${sumRow("總資產（大約港幣）",fmt(t.hkd),"total")}
-    ${sumRow("本金",fmt(sm&&sm.principal!=null?sm.principal:t.principal))}
+    ${sumRow("本金",fmt(t.principal))}
     ${sumRow("已累計利息",fmt(t.profit))}
     ${Math.abs(t.maturityProfit-t.profit)>0.01?sumRow("到期總利息",fmt(t.maturityProfit)):""}
    </table>
@@ -608,20 +610,18 @@ function exportPNG(){
  const plain0=v=>num(v).toLocaleString("en-HK",{minimumFractionDigits:2,maximumFractionDigits:2});
  const money20=v=>"HK$"+plain0(v);
  const assetRows=r=>{
-  const rows=[["賬戶號碼",maskAcct(r.account)],["貨幣",r.ccy||"HKD"],
-   ["本金（初始金額）",plain0(r.initial)+" "+(r.ccy||"HKD")]];
-  if(tdAccruedCcy(r)!=null){
-   rows.push(["已累計利息",plain0(tdAccruedCcy(r))+" "+(r.ccy||"HKD")]);
-   rows.push(["現值（本金＋已累計利息）",plain0(valueCcy(r))+" "+(r.ccy||"HKD")]);
-   rows.push(["到期金額（本金＋利息）",plain0(r.current)+" "+(r.ccy||"HKD")]);
-  }else rows.push(["現值（當前金額）",plain0(r.current)+" "+(r.ccy||"HKD")]);
-  rows.push(["大約港幣（現值）",money20(hkdOf(r))]);
-  if(tdAccruedCcy(r)!=null&&Math.abs(maturityHkdOf(r)-hkdOf(r))>0.01)
-   rows.push(["到期大約港幣",money20(maturityHkdOf(r))]);
-  rows.push([tdAccruedCcy(r)!=null?"已累計利息（大約港幣）":"預計利息",
-   profitOf(r)!=null?money20(profitOf(r)):"—"]);
-  if(tdAccruedCcy(r)!=null&&maturityProfitOf(r)!=null&&Math.abs(maturityProfitOf(r)-profitOf(r))>0.01)
-   rows.push(["到期總利息（大約港幣）",money20(maturityProfitOf(r))]);
+  const rows=[["賬戶號碼",maskAcct(r.account)],["貨幣",r.ccy||"HKD"]];
+  if(tdFrac(r)!=null){
+   rows.push(["本金",money20(tdPrincipalHKD(r))]);
+   rows.push(["現值",money20(tdValueHKD(r))]);
+   rows.push(["到期金額",money20(tdMaturityHKD(r))]);
+   rows.push(["累計利息",money20(tdAccruedHKD(r))]);
+  }else{
+   rows.push(["本金（初始金額）",plain0(r.initial)+" "+(r.ccy||"HKD")]);
+   rows.push(["現值（當前金額）",plain0(r.current)+" "+(r.ccy||"HKD")]);
+   rows.push(["大約港幣（現值）",money20(hkdOf(r))]);
+   rows.push(["預計利息",profitOf(r)!=null?money20(profitOf(r)):"—"]);
+  }
   const d=daysTo(r.maturity);
   const soon=r.maturity?(d<0?"（已到期）":d<=60?"（"+d+" 日後到期）":""):"";
   rows.push(["開始日期",dstr(r.start)]);
@@ -682,7 +682,7 @@ function exportPNG(){
   x.beginPath();x.moveTo(pad,y);x.lineTo(W-pad,y);x.stroke();
  };
  sumRow("總資產（大約港幣）",money2(t.hkd),true);
- sumRow("本金",money2(sm&&sm.principal!=null?sm.principal:t.principal),false);
+ sumRow("本金",money2(t.principal),false);
  sumRow("已累計利息",money2(t.profit),false);
  if(Math.abs(t.maturityProfit-t.profit)>0.01)sumRow("到期總利息",money2(t.maturityProfit),false);
  const kv=(k,v)=>{

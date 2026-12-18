@@ -611,7 +611,22 @@ function exportPNG(){
   return rows;
  };
  const sumCount=3+(Math.abs(t.maturityProfit-t.profit)>0.01?1:0);
- const headH=330,sumH=sumCount*74,footH=fxRate()?192:150;
+ /* Footer: wrap long lines (e.g. FX rate line) within padding, dynamic height */
+ const F0=(w,sz)=>`${w} ${sz}px -apple-system,"PingFang HK","Microsoft JhengHei",sans-serif`;
+ const meas=document.createElement("canvas").getContext("2d");
+ const wrapLine=(txt,maxW,weight,sz)=>{
+  meas.font=F0(weight,sz);const out=[];let cur="";
+  for(const ch of String(txt)){
+   if(cur&&meas.measureText(cur+ch).width>maxW){out.push(cur);cur=ch===" "?"":ch}
+   else cur+=ch;
+  }
+  if(cur)out.push(cur);return out;
+ };
+ const footLines=[
+  ...(fxRate()?wrapLine(fxLabel()+"，美元資產按此匯率換算。",W-pad*2-32,400,28):[]),
+  ...wrapLine("定期現值按結單日期比例計已累計利息。",W-pad*2-32,400,28),
+  ...wrapLine("金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。",W-pad*2-32,400,28)];
+ const headH=330,sumH=sumCount*74,footH=54+(footLines.length-1)*42+72;
  const H=headH+sumH+list.reduce((a,r)=>a+64+assetRows(r).length*58+18,0)+footH;
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");
@@ -650,8 +665,9 @@ function exportPNG(){
  if(Math.abs(t.maturityProfit-t.profit)>0.01)sumRow("到期總利息",money2(t.maturityProfit),false);
  const kv=(k,v)=>{
   x.fillStyle="#4c6268";x.font=F(400,32);x.fillText(k,pad+16,y+42);
+  const labelW=x.measureText(k).width;
   x.fillStyle="#1d2b30";x.textAlign="right";
-  x.fillText(fitText(v,W-pad*2-400,600,34),W-pad-16,y+42);x.textAlign="left";
+  x.fillText(fitText(v,Math.max(240,W-pad*2-56-labelW),600,34),W-pad-16,y+42);x.textAlign="left";
   y+=58;x.strokeStyle="#e3ebed";x.lineWidth=1.5;
   x.beginPath();x.moveTo(pad,y);x.lineTo(W-pad,y);x.stroke();
  };
@@ -667,9 +683,7 @@ function exportPNG(){
   y+=8;
  }
  y+=54;x.fillStyle="#7b9298";x.font=F(400,28);x.textAlign="center";
- if(fxRate()){x.fillText(fxLabel()+"，美元資產按此匯率換算。",W/2,y);y+=42}
- x.fillText("定期現值按結單日期比例計已累計利息。",W/2,y);y+=42;
- x.fillText("金額為大約港幣，僅供參考。賬戶號碼只顯示尾四位。",W/2,y);
+ footLines.forEach((line,i)=>{x.fillText(line,W/2,y);if(i<footLines.length-1)y+=42});
  cv.toBlob(async blob=>{
   if(!blob){toast("出圖失敗，請再試");return}
   const file=new File([blob],"結單-"+o+"-"+stmtDate+".png",{type:"image/png"});

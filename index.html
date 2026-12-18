@@ -212,7 +212,7 @@ function saveSheet(){
 }
 function changeSheet(){$("setupCard").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
 function refresh(){if(localStorage.getItem("frm_sheet_id"))loadSheet();else loadDemo()}
-function fetchTab(id,sheetName){
+function fetchTab(id,sheetName,range){
  return new Promise((resolve,reject)=>{
   const cb="frmCb"+Date.now()+Math.floor(Math.random()*1e6),script=document.createElement("script");
   const timer=setTimeout(()=>{cleanup();reject(new Error("timeout"))},15000);
@@ -220,8 +220,8 @@ function fetchTab(id,sheetName){
   window[cb]=data=>{cleanup();resolve(data)};
   script.onerror=()=>{cleanup();reject(new Error("load"))};
   script.src="https://docs.google.com/spreadsheets/d/"+encodeURIComponent(id)+
-   "/gviz/tq?tqx=out:json;responseHandler:"+cb+"&headers=1"+
-   (sheetName?"&sheet="+encodeURIComponent(sheetName):"");
+   "/gviz/tq?tqx=out:json;responseHandler:"+cb+"&headers="+(range?0:1)+
+   (sheetName?"&sheet="+encodeURIComponent(sheetName):"")+(range?"&range="+encodeURIComponent(range):"");
   document.body.appendChild(script);
  });
 }
@@ -233,6 +233,7 @@ async function loadSheet(silent){
   try{main=parseAssets(await fetchTab(id,"工作表1"))}
   catch(e){tabUsed="";main=parseAssets(await fetchTab(id,""))}
   items=await mergeCsvAccounts(id,tabUsed,main);
+  items=await fillMissingAccounts(id,tabUsed,items);
   try{summary=parseSummary(await fetchTab(id,"分析表"))}catch(e){summary=[]}
   demo=false;$("demoBanner").hidden=true;$("setupCard").hidden=true;
   if(client!=="全部"&&!owners().includes(client))client="全部";
@@ -311,14 +312,69 @@ async function mergeCsvAccounts(id,sheetName,list){
   const head=rows[0].map(h=>String(h||"").trim());
   let ai=head.findIndex(h=>/賬號|帳號|賬戶|帳戶|戶口|account/i.test(h));if(ai<0)ai=5;
   let oi=head.findIndex(h=>h.includes("所有人")||h.includes("客戶"));if(oi<0)oi=0;
-  const accts=[];
+  const bi=head.findIndex(h=>h.includes("銀行")),ti=head.findIndex(h=>h.includes("類型")),
+        ci=head.findIndex(h=>h.includes("貨幣")),ii=head.findIndex(h=>h.includes("初始")),
+        ui=head.findIndex(h=>h.includes("當前")||h.includes("現值"));
+  const recs=[];
   for(const r of rows.slice(1)){
    const owner=String(r[oi]||"").trim();
    if(!owner||/總計|合計|total/i.test(owner)||owner.includes("所有人"))continue;
-   accts.push(String(r[ai]||"").trim().replace(/,/g,""));
+   recs.push({owner,bank:bi>=0?String(r[bi]||"").trim():"",
+    type:ti>=0?String(r[ti]||"").trim():"",ccy:ci>=0?String(r[ci]||"").trim():"",
+    initial:ii>=0?parseFloat(String(r[ii]||"").replace(/[^0-9.\-]/g,"")):null,
+    current:ui>=0?parseFloat(String(r[ui]||"").replace(/[^0-9.\-]/g,"")):null,
+    account:String(r[ai]||"").trim().replace(/,/g,""),used:false});
   }
-  list.forEach((item,i)=>{if(accts[i])item.account=accts[i]});
+  const amtEq=(a,b)=>a==null||b==null||!isFinite(a)||!isFinite(b)||Math.abs(a-b)<0.01;
+  list.forEach((item,i)=>{
+   let rec=recs.find(r=>!r.used&&r.account&&r.owner===item.owner&&
+     (!r.bank||r.bank===item.bank)&&(!r.ccy||r.ccy===item.ccy)&&
+     amtEq(r.initial,item.initial)&&amtEq(r.current,item.current));
+   if(!rec&&recs[i]&&!recs[i].used&&recs[i].owner===item.owner)rec=recs[i];
+   if(rec){rec.used=true;if(rec.account)item.account=rec.account}
+  });
  }catch(e){/* keep JSONP account values */}
+ return list;
+}
+
+/* CSV fetch may be blocked cross-origin; then text accounts (hyphenated /
+   alphanumeric) are missing from JSONP. Re-read each missing asset's own
+   sheet row alone via JSONP: single-row type inference preserves text.
+   Verify owner/bank/amounts before assigning, scan nearby rows if the
+   preserved row index drifted (blank rows). */
+async function fillMissingAccounts(id,sheetName,list){
+ const missing=list.filter(r=>!String(r.account||"").trim());
+ if(!missing.length)return list;
+ const cache={};
+ const fetchRow=async n=>{
+  if(cache[n]!==undefined)return cache[n];
+  try{
+   const data=await fetchTab(id,sheetName,"A"+n+":L"+n);
+   const row=(data.table&&data.table.rows&&data.table.rows[0])||null;
+   cache[n]=row?(row.c||[]):null;
+  }catch(e){cache[n]=null}
+  return cache[n];
+ };
+ const amtEq=(a,b)=>a==null||b==null||Math.abs(a-b)<0.01;
+ for(const item of missing){
+  const base=item._row||0;
+  const candidates=[base];
+  for(let d=1;d<=list.length+6;d++){candidates.push(base+d,base-d)}
+  const seen=new Set();
+  for(const n of candidates){
+   if(n<2||seen.has(n))continue;seen.add(n);
+   const c=await fetchRow(n);if(!c)continue;
+   const col=item._cols||{owner:0,bank:3,account:5,ccy:6,initial:7,current:8};
+   const owner=cellText(c[col.owner]),bank=cellText(c[col.bank]),ccy=cellText(c[col.ccy]);
+   if(owner!==item.owner)continue;
+   if(bank&&item.bank&&bank!==item.bank)continue;
+   if(ccy&&item.ccy&&ccy!==item.ccy)continue;
+   if(!amtEq(parseAmount(c[col.initial]),item.initial))continue;
+   if(!amtEq(parseAmount(c[col.current]),item.current))continue;
+   const acct=acctText(c[col.account]);
+   if(acct){item.account=acct;break}
+  }
+ }
  return list;
 }
 function parseAssets(data){
@@ -339,15 +395,15 @@ function parseAssets(data){
   profit:find(x=>x.includes("利潤")||x.includes("利息")||x.includes("盈利"),10),
   principal:find(x=>x.includes("本金"),11)
  };
- const out=[];
- for(const r of table.rows||[]){
+ const out=[];let rowIdx=1;
+ for(const r of table.rows||[]){rowIdx++;
   const c=r.c||[];
   const owner=cellText(c[col.owner]);
   if(!owner||/總計|合計|total/i.test(owner))continue;
   if(owner.includes("所有人"))continue;
   const acctCell=c[col.account];
   const account=acctText(acctCell);
-  out.push({owner,start:parseDate(c[col.start]),maturity:parseDate(c[col.maturity]),
+  out.push({_row:rowIdx,_cols:col,owner,start:parseDate(c[col.start]),maturity:parseDate(c[col.maturity]),
    bank:cellText(c[col.bank]),type:cellText(c[col.type]),account,
    ccy:cellText(c[col.ccy])||"HKD",initial:parseAmount(c[col.initial]),
    current:parseAmount(c[col.current]),hkd:parseAmount(c[col.hkd]),

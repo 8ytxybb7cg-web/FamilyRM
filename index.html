@@ -106,8 +106,10 @@ input[type=date]{width:auto;background:#f6e8ee}
 /* ===== bank statement (Chinese, form/table) ===== */
 .stmtDoc{border:1px solid #9fb6ba;background:#fff}
 .stmtDoc .docHead{padding:14px 14px 10px;border-bottom:3px solid #0a7d8a}
-.stmtDoc .docTitle{font-size:21px;font-weight:800;color:#123a42;letter-spacing:2px}
-.stmtDoc .docMeta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;margin-top:10px;font-size:14px}
+.stmtDoc .docTitle{font-size:24px;font-weight:800;color:#123a42;letter-spacing:2px;text-align:right}
+.stmtDoc .docMeta .clientName{font-size:19px;font-weight:800;color:#123a42}
+.stmtDoc .docMeta .stmtDate{font-weight:700;color:#123a42;text-align:right;white-space:nowrap}
+.stmtDoc .docMeta{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-top:10px;font-size:14px}
 .stmtDoc .docMeta .k{color:#4c6268}
 .stmtDoc .docMeta .v{font-weight:700;color:#123a42;text-align:right;white-space:nowrap}
 .sumTable{width:100%;border-collapse:collapse;margin:0}
@@ -623,11 +625,10 @@ function renderClient(o){
  <div class="stmt" id="stmtCard">
   <div class="stmtDoc">
    <div class="docHead">
-    <div class="docTitle">家庭資產結單</div>
+    <div class="docTitle">資產結單</div>
     <div class="docMeta">
-     <span class="k">客戶姓名</span><span class="v">${esc(o)}</span>
-     <span class="k">結單日期</span><span class="v"><input type="date" id="stmtDateInput" value="${stmtDate}" onchange="stmtDate=this.value;render()"></span>
-     <span class="k">資產項目</span><span class="v">${t.count} 項</span>
+     <span class="clientName">${esc(o)}</span>
+     <span class="stmtDate"><input type="date" id="stmtDateInput" value="${stmtDate}" onchange="stmtDate=this.value;render()"></span>
     </div>
    </div>
    <table class="sumTable">
@@ -697,7 +698,7 @@ function exportPNG(){
  let footSz=28;meas.font=F0(400,footSz);
  while(footSz>20&&footLines.some(l=>meas.measureText(l).width>W-pad*2-32)){footSz-=1;meas.font=F0(400,footSz)}
  const footLH=38;
- const headH=330,sumH=sumCount*74,footH=48+(footLines.length-1)*footLH+64;
+ const headH=242,sumH=sumCount*74,footH=48+(footLines.length-1)*footLH+64;
  const H=headH+sumH+list.reduce((a,r)=>a+64+assetRows(r).length*58+18,0)+footH;
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");
@@ -709,18 +710,12 @@ function exportPNG(){
  x.fillStyle="#ffffff";x.fillRect(0,0,W,H);
  x.strokeStyle="#9fb6ba";x.lineWidth=2;x.strokeRect(24,24,W-48,H-48);
  let y=pad+36;
- x.fillStyle="#123a42";x.textAlign="left";x.font=F(800,52);
- x.fillText("家庭資產結單",pad,y);y+=66;
- x.font=F(400,34);x.fillStyle="#33565e";
- x.fillText("客戶姓名",pad,y);
- x.fillStyle="#123a42";x.font=F(700,36);x.textAlign="right";
- x.fillText(fitText(o,W-pad-320,700,36),W-pad,y);x.textAlign="left";y+=58;
- x.font=F(400,34);x.fillStyle="#33565e";x.fillText("結單日期",pad,y);
- x.fillStyle="#123a42";x.font=F(700,36);x.textAlign="right";
- x.fillText(stmtDate,W-pad,y);x.textAlign="left";y+=58;
- x.font=F(400,34);x.fillStyle="#33565e";x.fillText("資產項目",pad,y);
- x.fillStyle="#123a42";x.font=F(700,36);x.textAlign="right";
- x.fillText(t.count+" 項",W-pad,y);x.textAlign="left";y+=36;
+ x.fillStyle="#123a42";x.textAlign="right";x.font=F(800,56);
+ x.fillText("資產結單",W-pad,y);y+=76;x.textAlign="left";
+ x.fillStyle="#123a42";x.font=F(800,44);
+ x.fillText(fitText(o,W-pad*2-340,800,44),pad,y);
+ x.font=F(700,36);x.textAlign="right";
+ x.fillText(stmtDate,W-pad,y);x.textAlign="left";y+=44;
  x.fillStyle="#0a7d8a";x.fillRect(pad,y,W-pad*2,6);y+=14;
  const sumRow=(k,v,total)=>{
   if(total){x.fillStyle="#e8eff4";x.fillRect(pad,y,W-pad*2,74)}
